@@ -115,6 +115,7 @@ progress{width:100%;height:12px;accent-color:var(--n)}
 <div id="pesan" role="status"></div>
 <iframe id="mesin" src="kartu.html" title="Pembuat kartu" hidden></iframe>
 <script src="sekolah.js"></script>
+<script src="tanda.js"></script>
 <script>
 const SKL=window.SKL||{},API=SKL.api||'',KS='hadir'+(SKL.lain||'');
 const $=(q,d=document)=>d.querySelector(q),$$=(q,d=document)=>[...d.querySelectorAll(q)];
@@ -629,7 +630,7 @@ function isiAkun(a){
 (async function awal(){
  if(!API){$('#akar').innerHTML='<main><div class="ks"><h2>Alamat sekolah tidak dikenal</h2><p>Periksa lagi alamat HADIR sekolah Anda, atau hubungi pengembang.</p></div></main>';return}
  $('#akar').innerHTML=`<div id="masuk"><div class="lg">${LOGO(84)}</div></div>`;
- try{const r=await api('mulai');sekolah=r.sekolah||sekolah;pakaiTema(r.tema);
+ try{const r=await api('mulai');sekolah=r.sekolah||sekolah;pakaiTema(r.tema);if(window.TANDA)TANDA.pasang(r.tanda);
   if(r.perlu){simpanSesi('');return layarMasuk(true)}
   if(sesi){try{saya=(await api('saya')).saya;return mulai()}catch(e){if(saya===null&&!sesi)return;simpanSesi('')}}
   layarMasuk();
