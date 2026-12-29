@@ -114,6 +114,7 @@ dl #angka{font-size:122px}
 <div id="pop" role="alertdialog" aria-labelledby="pJudul"><div id="pAtur"></div><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
 
 <script src="../utama/sekolah.js"></script>
+<script src="../utama/tanda.js"></script>
 <script src="../utama/tampil.js"></script>
 <script>
 const SKL=window.SKL||{},API=SKL.api||'',ruang=SKL.lain||'';
@@ -158,7 +159,7 @@ function scanHari(){const t=tglKe(kini());if(hariIni.tgl!==t){hariIni={tgl:t,sca
 // ===== data & antrean =====
 async function segarkan(){
  try{
-  await fotoSiap;const j=await minta('data',{kunci,tv:T?T.v:''});simpanTampil(j.tampilan);
+  await fotoSiap;const j=await minta('data',{kunci,tv:T?T.v:''});simpanTampil(j.tampilan);if(window.TANDA)TANDA.pasang(j.tanda);
   data={siswa:j.siswa,libur:j.libur,terlambat:j.terlambat,tutup:j.tutup,hari:j.hari,pop:j.pop};simpan('data',data);
   peta=null;muatFoto();
   const s=j.tanggal===tglKe(kini())?{...j.scan}:{};
