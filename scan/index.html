@@ -114,6 +114,7 @@ dl #angka{font-size:122px}
 <div id="pop" role="alertdialog" aria-labelledby="pJudul"><div id="pAtur"></div><h2 id="pJudul"></h2><div class="ket" id="pKet"></div><div class="kartu" id="pKartu"></div><button id="pLanjut">Scan selanjutnya</button></div>
 
 <script src="../utama/sekolah.js"></script>
+<script src="../utama/tanda.js"></script>
 <script src="../utama/tampil.js"></script>
 <script>
 const SKL=window.SKL||{},API=SKL.api||'',ruang=SKL.lain||'';
@@ -158,11 +159,11 @@ function scanHari(){const t=tglKe(kini());if(hariIni.tgl!==t){hariIni={tgl:t,sca
 // ===== data & antrean =====
 async function segarkan(){
  try{
-  await fotoSiap;const j=await minta('data',{kunci,tv:T?T.v:''});simpanTampil(j.tampilan);
+  await fotoSiap;const j=await minta('data',{kunci,tv:T?T.v:''});simpanTampil(j.tampilan);if(window.TANDA)TANDA.pasang(j.tanda);
   data={siswa:j.siswa,libur:j.libur,terlambat:j.terlambat,tutup:j.tutup,hari:j.hari,pop:j.pop};simpan('data',data);
   peta=null;muatFoto();
   const s=j.tanggal===tglKe(kini())?{...j.scan}:{};
-  antre.forEach(a=>{if(tglKe(a.waktu+selisih)===j.tanggal&&!s[a.nisn])s[a.nisn]=jamKe(a.waktu+selisih)});
+  antre.forEach(a=>{if(tglKe(a.waktu+selisih)===j.tanggal&&!s[a.n||a.nisn])s[a.n||a.nisn]=jamKe(a.waktu+selisih)});
   hariIni={tgl:j.tanggal,scan:s};simpan('hari',hariIni);
  }catch(e){tolak(e)}
  pita();
@@ -201,8 +202,8 @@ async function kirim(){
    const k=antre.slice(0,40),j=await minta('absen',{kunci,jamHp:Date.now(),daftar:k});
    const ids=new Set(k.map(a=>a.id));antre=antre.filter(a=>!ids.has(a.id));simpan('antre',antre);
    j.hasil.forEach(h=>{const a=k.find(x=>x.id===h.id);if(!a)return;
-    if(h.hasil==='Sudah'||h.hasil==='Hadir'||h.hasil==='Terlambat'){if(h.jam&&tglKe(a.waktu+selisih)===hariIni.tgl)hariIni.scan[a.nisn]=h.jam}
-    else delete hariIni.scan[a.nisn];
+    if(h.hasil==='Sudah'||h.hasil==='Hadir'||h.hasil==='Terlambat'){if(h.jam&&tglKe(a.waktu+selisih)===hariIni.tgl)hariIni.scan[a.n||a.nisn]=h.jam}
+    else delete hariIni.scan[a.n||a.nisn];
     if(popId===h.id&&!['Hadir','Terlambat'].includes(h.hasil))tampil(h.hasil,a,h.jam,h.id);
    });
    simpan('hari',hariIni);
@@ -219,7 +220,8 @@ function bacaQr(t){
  return/^\d{10}$/.test(t)?{nisn:t,nis:'',nama:''}:null;
 }
 let peta=null;
-const cariSiswa=n=>{if(!peta)peta=new Map((data?data.siswa:[]).map(s=>[s.nisn,s]));return peta.get(n)};
+// lama = NISN di kartu lama yang sudah dibetulkan; QR-nya tetap diterima sampai kartu baru dicetak
+const cariSiswa=n=>{if(!peta){const d=data?data.siswa:[];peta=new Map([...d.filter(s=>s.lama).map(s=>[s.lama,s]),...d.map(s=>[s.nisn,s])])}return peta.get(n)};
 const rapi=n=>n&&n===n.toUpperCase()?n.toLowerCase().replace(/(^|[\s.\-])(\p{L})/gu,(a,b,c)=>b+c.toUpperCase()):n;
 let terakhir='',popId='',popT=0,popMulai=0;const lihatan=new Map();
 function terbaca(t){
@@ -237,13 +239,13 @@ function proses(q,manual){
  const w=Date.now(),s=cariSiswa(q.nisn),o={...q,...(s||{})},j=kini(),jam=jamKe(j),m=menit(jam),tg=tglKe(j),scan=scanHari();
  const hari=new Date(tg+'T12:00:00Z').getUTCDay()||7;
  if(data&&data.siswa.length&&!s)return tampil('TidakTerdaftar',o);
- if(s&&s.k&&!manual&&q.kode!==s.k)return tampil('KartuLama',o);
- if(scan[q.nisn])return tampil('Sudah',o,scan[q.nisn]);
+ if(s&&s.k&&!manual&&q.kode!==(q.nisn===s.nisn?s.k:s.kl))return tampil('KartuLama',o);
+ if(scan[o.nisn])return tampil('Sudah',o,scan[o.nisn]);
  if(data&&(data.libur.includes(tg)||!data.hari.includes(hari)))return tampil('Libur',o);
  if(data&&m>=data.tutup)return tampil('Tutup',o);
  const id=w.toString(36)+Math.random().toString(36).slice(2,7);
- antre.push({id,nisn:q.nisn,nis:o.nis,nama:o.nama,waktu:w,kode:q.kode||'',...(manual?{manual:true}:{})});simpan('antre',antre);
- scan[q.nisn]=jam;simpan('hari',hariIni);
+ antre.push({id,nisn:q.nisn,...(o.nisn!==q.nisn?{n:o.nisn}:{}),nis:o.nis,nama:o.nama,waktu:w,kode:q.kode||'',...(manual?{manual:true}:{})});simpan('antre',antre);
+ scan[o.nisn]=jam;simpan('hari',hariIni);
  tampil(data&&m>data.terlambat?'Terlambat':'Hadir',o,jam,id);
  pita();kirim();
 }
