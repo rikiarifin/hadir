@@ -2963,9 +2963,9 @@ document.querySelectorAll('[data-s]').forEach(e=>e.oninput=()=>{
 // ubah foto siswa jadi PNG (transparansi dipertahankan), lalu opsional hapus latar otomatis
 const PESAN_LATAR='latar tidak dihapus karena warnanya terlalu mirip baju (mis. latar putih & seragam putih). Pakai foto berlatar merah/biru, atau hapus latarnya dengan aplikasi lain dulu.';
 async function prosesFoto(blob,hapus){
- let url=await kecilkan(blob,'png'),aman=true;
- if(hapus){const r=await hapusLatarFoto(url);url=r.url;aman=r.aman}
- return{url:await ringkas(url),aman};
+ let url=await kecilkan(blob,'png'),aman=true,ruang;
+ if(hapus){const r=await hapusLatarFoto(url);url=r.url;aman=r.aman;ruang=r.ruang}
+ return{url:await ringkas(url),aman,ruang};
 }
 // foto tanpa bagian transparan disimpan sebagai JPEG (jauh lebih ringan)
 function ringkas(url){return new Promise(ok=>{
@@ -3029,7 +3029,7 @@ function hapusLatarFoto(url){return new Promise((ok,gagal)=>{
   if(x2<0) return ok({url,aman:false});
   const w=x2-x1+1,h=y2-y1+1,c2=document.createElement('canvas');c2.width=w;c2.height=h;
   c2.getContext('2d').drawImage(c,x1,y1,w,h,0,0,w,h);
-  ok({url:c2.toDataURL('image/png'),aman:true});
+  ok({url:c2.toDataURL('image/png'),aman:true,ruang:y1>0});
  };
  im.src=url;
 })}
@@ -3387,10 +3387,10 @@ function fotoKecil(url){return new Promise(ok=>{
  if(!url) return ok('');
  const im=new Image();im.onerror=()=>ok('');
  im.onload=()=>{
-  const W=120,H=160,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const W=216,H=288,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle=$('polos').checked?'#ffffff':$('warna').value;x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';
   const k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;x.drawImage(im,(W-w)/2,0,w,h);
-  let q=.78,d;do{d=c.toDataURL('image/jpeg',q);q-=.12}while(d.length>20000&&q>.3);
+  let q=.86,d;do{d=c.toDataURL('image/jpeg',q);q-=.08}while(d.length>26000&&q>.3);
   ok(d);
  };
  im.src=url;
@@ -3520,12 +3520,25 @@ document.fonts.load('4mm KAnton').then(()=>Promise.all([document.fonts.load('500
 // ===== jembatan ke HADIR: data masuk dan keluar lewat sini =====
 const muatGambar=u=>new Promise((ok,g)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=g;i.src=u});
 // foto cetak 360x480 dengan latar transparan dipertahankan, dibuat muat di satu sel Google Sheet
+// jarak kepala ke bingkai: foto yang latarnya terhapus digeser turun sampai ada ruang 9% di atas rambut.
+// Foto yang rambutnya sudah terpotong dari aslinya tidak digeser, supaya potongannya tidak terlihat
+const JARAK=.09;
+async function pasFoto(url,ruang){
+ const im=await muatGambar(url),W=90,H=120,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),k=Math.max(W/im.width,H/im.height),w=im.width*k;x.drawImage(im,(W-w)/2,0,w,im.height*k);
+ const p=x.getImageData(0,0,W,H).data,isi=b=>{let n=0;for(let a=0;a<W;a++)if(p[(b*W+a)*4+3]>140)n++;return n/W};
+ if(ruang===false||ruang===undefined&&isi(0)>.24)return{s:1,x:0,y:0};let b=0;while(b<H&&isi(b)<.03)b++;
+ return{s:1,x:0,y:b/H<JARAK?+(JARAK-b/H).toFixed(3):0};
+}
+async function bingkaiFoto(url,o){
+ if(o.s===1&&!o.x&&!o.y)return url;const im=await muatGambar(url),H=Math.min(960,Math.max(640,im.height)),W=H*3/4,c=document.createElement('canvas');c.width=W;c.height=H;
+ const x=c.getContext('2d'),k=Math.max(W/im.width,H/im.height)*o.s,w=im.width*k;x.imageSmoothingQuality='high';x.drawImage(im,(W-w)/2+o.x*W,H*(1-o.s)+o.y*H,w,im.height*k);return c.toDataURL('image/png');
+}
 async function fotoCetak(url){
- if(!url)return '';const im=await muatGambar(url),W=360,H=480,c=document.createElement('canvas');c.width=W;c.height=H;
+ if(!url)return '';const im=await muatGambar(url),W=420,H=560,c=document.createElement('canvas');c.width=W;c.height=H;
  const x=c.getContext('2d'),k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;x.imageSmoothingQuality='high';x.drawImage(im,(W-w)/2,0,w,h);
  let q=.92,d=c.toDataURL('image/webp',q);
- if(!d.startsWith('data:image/webp')){x.globalCompositeOperation='destination-over';x.fillStyle=$('warna').value;x.fillRect(0,0,W,H);d=c.toDataURL('image/jpeg',q);while(d.length>45000&&q>.3)d=c.toDataURL('image/jpeg',q-=.08);return d}
- while(d.length>45000&&q>.3)d=c.toDataURL('image/webp',q-=.08);
+ if(!d.startsWith('data:image/webp')){x.globalCompositeOperation='destination-over';x.fillStyle=$('warna').value;x.fillRect(0,0,W,H);d=c.toDataURL('image/jpeg',q);while(d.length>48000&&q>.3)d=c.toDataURL('image/jpeg',q-=.06);return d}
+ while(d.length>48000&&q>.3)d=c.toDataURL('image/webp',q-=.06);
  return d;
 }
 $('tema').onchange=render;
@@ -3550,7 +3563,11 @@ window.HADIR={
   logo.sek=o.logoSek||'';logo.kab=o.logoKab||'';barcode=barcodeAsli=o.ttd||'';barcodeRasio=a.barcodeRasio||1;statusLogo();statusBarcode();await siapLogo()},
  mode(sekolah){if(HADIR.tutupTemplate)HADIR.tutupTemplate();document.body.classList.toggle('sekolah',sekolah);if(sekolah){HADIR.siswa([{nisn:'0120000010',nis:'242510',nama:'Siswa Contoh',ttl:'Tangerang, 1 Januari 2014',agama:'Islam',jk:'Laki-laki',alamat:'Kp. Contoh RT 01/02 Desa Contoh, Kec. Sepatan Timur',kode:'000000000000'}]);HADIR.susun({mode:'pasang',jarak:'mudah'})}},
  async excel(f){const r=await bacaExcel(f);for(const s of r.data){s.cetak=await fotoCetak(s.foto);s.kecil=await fotoKecil(s.foto);delete s.foto}return r},
- async foto(f,hapus){const r=await prosesFoto(f,hapus);return{cetak:await fotoCetak(r.url),kecil:await fotoKecil(r.url),aman:r.aman}},
+ async foto(f,hapus){const r=await prosesFoto(f,hapus),u=hapus&&r.aman?await bingkaiFoto(r.url,await pasFoto(r.url,r.ruang)):r.url;return{cetak:await fotoCetak(u),kecil:await fotoKecil(u),aman:r.aman}},
+ // untuk mengatur posisi foto sendiri: bahan = foto tanpa latar dan posisi yang disarankan
+ async bahan(f){const r=await prosesFoto(f,true);return{url:r.url,pas:r.aman?await pasFoto(r.url,r.ruang):{s:1,x:0,y:0}}},
+ async pasang(u,o){const b=await bingkaiFoto(u,o);return{cetak:await fotoCetak(b),kecil:await fotoKecil(b)}},
+ warna:()=>$('polos').checked?'#ffffff':$('warna').value,
  sidik:t=>sha256(t)
 };
 window.ukur=()=>{if(parent!==window)parent.postMessage({hadir:'tinggi',t:document.querySelector(document.body.classList.contains('template')?'#tp':'.app').offsetHeight+8},location.origin)};
