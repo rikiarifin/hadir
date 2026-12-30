@@ -260,7 +260,7 @@ const ANGKA=el('div');ANGKA.id='angka';ANGKA.setAttribute('aria-hidden','true');
 function tampil(h,o,jam,id){
  const g=GAYA[h]||GAYA.BukanKartu,p=$('pop'),k=$('pKartu');popId=id||'';
  p.style.setProperty('--w',g[1]);p.style.setProperty('--t',g[2]);const jd=T&&(h==='Hadir'?T.S.tepat:h==='Terlambat'?T.S.telat:'')||g[0];$('pJudul').textContent=jd;$('pJudul').className=jd.length>13?'pj':'';
- $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam+(data&&jam?menit(jam)>data.terlambat?' (terlambat)':' (tepat waktu)':''),Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN belum ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',KartuLama:'Sudah diganti kartu baru. Lapor ke Guru BK',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
+ $('pKet').textContent={Hadir:'Pukul '+jam,Terlambat:'Pukul '+jam+(data&&jam?`, lewat ${menit(jam)-data.terlambat} menit`:''),Sudah:'Tercatat pukul '+jam+(data&&jam?menit(jam)>data.terlambat?' (terlambat)':' (tepat waktu)':''),Tutup:'Lapor ke Guru BK',Libur:'Absen tidak dicatat',TidakTerdaftar:'NISN belum ada di daftar siswa',BukanKartu:'QR ini bukan dari kartu sekolah',KartuLama:'Kodenya tidak cocok atau sudah diganti. Lapor ke Guru BK',WaktuSalah:'Periksa tanggal dan jam di HP ini'}[h];
  ANGKA.style.cssText='';p.classList.remove('atur');
  if(T&&T.S.sus==='atur')try{
   p.classList.add('on','atur');const ket=$('pKet').textContent;
