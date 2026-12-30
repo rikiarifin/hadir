@@ -123,6 +123,7 @@ progress{width:100%;height:12px;accent-color:var(--n)}
 @keyframes garis{0%,14%{top:30px;opacity:0}16%{opacity:1}36%{top:194px;opacity:1}40%,100%{top:194px;opacity:0}}
 @keyframes cip{0%,38%{transform:translate(-50%,10px) scale(.7);opacity:0}43%{transform:translate(-50%,0) scale(1.08);opacity:1}47%,84%{transform:translate(-50%,0);opacity:1}92%,100%{transform:translate(-50%,0);opacity:0}}
 [hidden]{display:none!important}.lbr{grid-column:1/-1}.akj{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.aks{flex-wrap:wrap;gap:8px 16px}.aks>div{flex:2 1 220px}.aks .pr{flex:0 1 130px;font-weight:700}.aks .st{flex:1 1 190px;display:flex;flex-direction:column}.aks .tb2{display:flex;gap:8px;margin-left:auto}.aks .b.kc.u{background:var(--n);color:#fff}.lbr details p{margin:10px 0 0}.lbr summary{cursor:pointer;font-weight:700;color:var(--n);padding:10px 0}.hg{max-height:240px;overflow:auto;border:1px solid var(--g);border-radius:12px}.hg button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--g);padding:10px 14px;font:inherit;cursor:pointer}.hg button small{display:block;color:var(--a);font-weight:500}.hg button[aria-selected=true]{background:var(--n);color:#fff}.hg button[aria-selected=true] small{color:#fff}.hg button:disabled{opacity:.6;cursor:default}.hg p{padding:10px 14px}
+.ttp{-webkit-text-security:disc}
 #masuk form{width:400px;max-width:100%;background:#fff;color:var(--t);border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:18px;animation:buka .4s}
 .jm{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.jm h2{font-size:30px}.jm b{font:600 24px/1.2 Oswald,Arial,sans-serif}
 .goyang{animation:goyang .35s!important}@keyframes goyang{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
@@ -252,7 +253,7 @@ function layarMasuk(){
  <div class="sc" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="kd"><div class="ft"></div><div><b>Citra Lestari</b><span>Kelas VIII.2</span></div></div><div class="gr"></div><div class="cp">Hadir tepat waktu</div></div>
  <p>Scan kartu, langsung tercatat.</p></div>
  <form><div class="jm"><h2 id="slm"></h2><b id="jam"></b></div>
- <div id="l1" class="lgm">${f('NIP',inp('nip','','inputmode="numeric" autocomplete="username" maxlength="40" spellcheck="false" autocapitalize="characters"'),'Tidak punya NIP? Pakai NIY, NUPTK, atau NIK yang tercatat di SATU.')}</div>
+ <div id="l1" class="lgm">${f('NIP',inp('nip','','autocomplete="username" maxlength="60" spellcheck="false" autocapitalize="none"'),'Tidak punya NIP? Pakai NIY, NUPTK, atau NIK yang tercatat di SATU.')}</div>
  <div id="l2" class="lgm" hidden>${f('PIN',inp('pin','','type="password" autocomplete="current-password" maxlength="60"'))}</div>
  <button class="b u">Masuk</button><div class="er" id="er" role="alert"></div>
  <button type="button" class="lk" id="gn" hidden>Ganti NIP</button>
@@ -261,13 +262,18 @@ function layarMasuk(){
  const F=$('#masuk form');let pin=false;
  const langkah=p=>{pin=p;$('#l1').hidden=p;$('#l2').hidden=!p;$('#gn').hidden=!p;$('#er').textContent='';F.pin.value='';F.pin.inputMode=F.nip.value.trim()?'numeric':'text';(p?F.pin:F.nip).focus()};
  $('#gn').onclick=()=>{langkah(false);F.nip.select()};
+ // isian tanpa angka berarti PIN pengembang: hurufnya ditutup dan langsung dicocokkan sebagai PIN
+ const pinDev=v=>/[a-z]/i.test(v)&&!/\d/.test(v);F.nip.oninput=()=>F.nip.classList.toggle('ttp',pinDev(F.nip.value));
  F.onsubmit=async e=>{
   e.preventDefault();const b=$('.b.u',F),er=$('#er'),nip=F.nip.value.trim(),v=F.pin.value.trim();er.textContent='';
   const salah=t=>{er.textContent=t;F.classList.remove('goyang');void F.offsetWidth;F.classList.add('goyang');if(pin)F.pin.select()};
   if(!pin&&!nip)return langkah(true);
   if(pin&&!v)return salah('Isi PIN dulu.');
   b.disabled=true;b.textContent='Memeriksa...';
-  try{const r=pin&&!nip?await api('masukpin',{pin:v,minta:MINTA}):await api('masuk',{nip,pin:pin?v:undefined,minta:MINTA});
+  try{const dev=p=>api('masukpin',{pin:p,minta:MINTA});let r;
+   if(pin)r=nip?await api('masuk',{nip,pin:v,minta:MINTA}):await dev(v);
+   else if(pinDev(nip))r=await dev(nip);
+   else try{r=await api('masuk',{nip,minta:MINTA})}catch(x){if(!/[a-z]/i.test(nip)||!/belum diberi akses/.test(x.message))throw x;r=await dev(nip).catch(()=>{throw x})}
    if(!r.sesi)return langkah(true);
    simpanSesi(r.sesi);saya=r.saya;if(r.paket)MINTA.forEach((a,i)=>{const h=r.paket[i];if(h&&h.ok)taruh(kunciS(a),h)});mulai()}
   catch(x){salah(x.message)}finally{b.disabled=false;b.textContent='Masuk'}
