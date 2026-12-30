@@ -260,7 +260,7 @@ function layarMasuk(){
  <div class="kaki"><b>Petugas scan tidak perlu masuk</b><div>Cukup buka halaman scan di HP yang terdaftar.</div></div></form></div>`;
  const jam=()=>{const j=$('#jam');if(!j)return;const d=new Date(),h=d.getHours();j.textContent=[h,d.getMinutes()].map(x=>String(x).padStart(2,'0')).join('.');$('#slm').textContent='Selamat '+(h<11&&h>3?'pagi':h<15&&h>3?'siang':h<18&&h>3?'sore':'malam');clearTimeout(jam.t);jam.t=setTimeout(jam,5000)};jam();
  const F=$('#masuk form');let pin=false;
- const langkah=p=>{pin=p;$('#l1').hidden=p;$('#l2').hidden=!p;$('#gn').hidden=!p;$('#er').textContent='';F.pin.value='';F.pin.inputMode=F.nip.value.trim()?'numeric':'text';(p?F.pin:F.nip).focus()};
+ const langkah=p=>{pin=p;$('#l1').hidden=p;$('#l2').hidden=!p;$('#gn').hidden=!p;$('#er').textContent='';F.pin.value='';(p?F.pin:F.nip).focus()};
  $('#gn').onclick=()=>{langkah(false);F.nip.select()};
  // isian tanpa angka berarti PIN pengembang: hurufnya ditutup dan langsung dicocokkan sebagai PIN
  const pinDev=v=>/[a-z]/i.test(v)&&!/\d/.test(v);F.nip.oninput=()=>F.nip.classList.toggle('ttp',pinDev(F.nip.value));
@@ -765,8 +765,8 @@ function ubahAkses(a){
  F.onsubmit=async e=>{e.preventDefault();await kerja($('.ak .u',d),'Menyimpan...',async()=>{const q=await api('simpanakun',{id:a.id,peran:F.peran.value,aktif:F.aktif.checked});d.close();pesan(q.pin?'Disimpan. Bisa masuk setelah PIN-nya dibuat pengembang.':'Akses disimpan.');halAkses()})};
 }
 function isiPin(a){
- const o='type="password" inputmode="numeric" pattern="[0-9]{6,12}" title="6 sampai 12 angka" minlength="6" maxlength="12" required autocomplete="new-password"',d=jendela(`<h2>${a.pin?'Ganti':'Buat'} PIN</h2><p><b>${esc(a.nama)}</b>, ${esc(a.peran)}</p>${f('PIN',inp('pin','',o),'6 sampai 12 angka. Hindari tanggal lahir atau angka berurutan.')}${f('Ulangi PIN',inp('ulang','',o))}${a.pin?'<p class="ab">PIN lama langsung tidak berlaku.</p>':''}<div class="ak"><button type="button" class="b kiri" data-tutup>Batal</button><button class="b u">Simpan</button></div>`),F=$('form',d);
- F.onsubmit=async e=>{e.preventDefault();if(F.pin.value!==F.ulang.value)return pesan('Ulangan PIN belum sama.',1);await kerja($('.ak .u',d),'Menyimpan...',async()=>{await api('simpanpin',{id:a.id,pin:F.pin.value});d.close();pesan('PIN disimpan. Sampaikan langsung ke orangnya.');halAkses()})};
+ const o='type="password" pattern="[A-Za-z0-9]{6,20}" title="6 sampai 20 huruf atau angka, tanpa spasi" minlength="6" maxlength="20" required autocapitalize="none" spellcheck="false" autocomplete="new-password"',d=jendela(`<h2>${a.pin?'Ganti':'Buat'} PIN</h2><p><b>${esc(a.nama)}</b>, ${esc(a.peran)}</p>${f('PIN',inp('pin','',o),'6 sampai 20 huruf, angka, atau campuran, tanpa spasi. Huruf besar dan kecil dianggap sama. Hindari nama, tanggal lahir, atau yang berurutan.')}${f('Ulangi PIN',inp('ulang','',o))}${a.pin?'<p class="ab">PIN lama langsung tidak berlaku.</p>':''}<div class="ak"><button type="button" class="b kiri" data-tutup>Batal</button><button class="b u">Simpan</button></div>`),F=$('form',d);
+ F.onsubmit=async e=>{e.preventDefault();if(F.pin.value.toLowerCase()!==F.ulang.value.toLowerCase())return pesan('Ulangan PIN belum sama.',1);await kerja($('.ak .u',d),'Menyimpan...',async()=>{await api('simpanpin',{id:a.id,pin:F.pin.value});d.close();pesan('PIN disimpan. Sampaikan langsung ke orangnya.');halAkses()})};
 }
 
 // ===== pemberitahuan versi baru, sama seperti SATU: diperiksa tiap 5 menit dan saat halaman dibuka lagi =====
