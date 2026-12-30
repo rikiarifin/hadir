@@ -13,6 +13,8 @@ self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
  if(TETAP.includes(r.url)||u.origin===location.origin&&TETAP.includes(u.pathname))return e.respondWith(caches.match(TETAP.includes(r.url)?r.url:u.pathname).then(j=>j||fetch(r)));
  if(u.origin!==location.origin)return;
+ // tampilan scan bernomor versi tidak pernah berubah isinya, jadi yang tersimpan langsung dipakai
+ if(/^\/hadir\/scan\/v\d+\.html$/.test(u.pathname))return e.respondWith(caches.match(u.pathname).then(j=>j||fetch(r).then(j=>{const s=j.clone();if(j.ok)e.waitUntil(caches.open(NAMA).then(c=>c.put(u.pathname,s)));return j})));
  const p=u.pathname;if(!(r.mode==='navigate'&&SCAN.test(p)||/^\/hadir\/(uji\/)?(scan\/index\.html|utama\/(sekolah|tampil|tanda)\.js)$/.test(p)))return;
  e.respondWith(fetch(r).then(j=>{const s=j.clone();e.waitUntil(caches.open(NAMA).then(c=>simpan(c,p,s)));return j}).catch(async()=>await caches.match(kunci(p))||Response.error()));
 });
