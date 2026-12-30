@@ -122,6 +122,7 @@ progress{width:100%;height:12px;accent-color:var(--n)}
 @keyframes lewat{0%{transform:translateX(120%)}12%,86%{transform:none}100%{transform:translateX(-120%)}}
 @keyframes garis{0%,14%{top:30px;opacity:0}16%{opacity:1}36%{top:194px;opacity:1}40%,100%{top:194px;opacity:0}}
 @keyframes cip{0%,38%{transform:translate(-50%,10px) scale(.7);opacity:0}43%{transform:translate(-50%,0) scale(1.08);opacity:1}47%,84%{transform:translate(-50%,0);opacity:1}92%,100%{transform:translate(-50%,0);opacity:0}}
+[hidden]{display:none!important}.lbr{grid-column:1/-1}.akj{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.aks{flex-wrap:wrap;gap:8px 16px}.aks>div{flex:2 1 220px}.aks .pr{flex:0 1 130px;font-weight:700}.aks .st{flex:1 1 190px;display:flex;flex-direction:column}.aks .tb2{display:flex;gap:8px;margin-left:auto}.aks .b.kc.u{background:var(--n);color:#fff}.lbr details p{margin:10px 0 0}.lbr summary{cursor:pointer;font-weight:700;color:var(--n);padding:10px 0}.hg{max-height:240px;overflow:auto;border:1px solid var(--g);border-radius:12px}.hg button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--g);padding:10px 14px;font:inherit;cursor:pointer}.hg button small{display:block;color:var(--a);font-weight:500}.hg button[aria-selected=true]{background:var(--n);color:#fff}.hg button[aria-selected=true] small{color:#fff}.hg button:disabled{opacity:.6;cursor:default}.hg p{padding:10px 14px}
 #masuk form{width:400px;max-width:100%;background:#fff;color:var(--t);border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:18px;animation:buka .4s}
 .jm{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.jm h2{font-size:30px}.jm b{font:600 24px/1.2 Oswald,Arial,sans-serif}
 .goyang{animation:goyang .35s!important}@keyframes goyang{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
@@ -160,14 +161,14 @@ function pakaiTema(t){const w={hijau:['#14532D','#F2C230'],marun:['#6B1220','#F3
 
 // Cara kerja data, sama seperti SATU: diambil sekali di awal, lalu semua menu memakai yang tersimpan.
 // Yang sudah lama diperbarui diam-diam di belakang; layar digambar ulang hanya bila isinya berubah.
-const BACA=new Set(['mulai','saya','logo','siswa','satucek','satufoto','foto','kartudata','sekolah','akun','kartu','data','absenhari','rekap','aturan','tampilan','liburcek','paket']);
+const BACA=new Set(['mulai','saya','guru','logo','siswa','satucek','satufoto','foto','kartudata','sekolah','akun','kartu','data','absenhari','rekap','aturan','tampilan','liburcek','paket']);
 const HS='hadir.isi'+KS,simpanData=new Map(),terakhir=new Map(),jalan=new Map(),kunciS=(a,i={})=>a+JSON.stringify(i),aksiK=k=>k.split('{')[0];
 const umurS=(a,i={})=>{const s=simpanData.get(kunciS(a,i));return s?Date.now()-s.w:Infinity};
 let giliran=0,kotor=false;
 function simpanLokal(){clearTimeout(simpanLokal.t);simpanLokal.t=setTimeout(()=>{try{if(!saya||!sesi)return sessionStorage.removeItem(HS);sessionStorage.setItem(HS,JSON.stringify({saya,isi:[...simpanData].filter(x=>aksiK(x[0])!=='sekolah')}))}catch(e){try{sessionStorage.removeItem(HS)}catch(x){}}},300)}
 const kosongkan=()=>{giliran++;simpanData.clear();jalan.clear();simpanLokal()};
 // yang ikut berubah saat sesuatu disimpan; yang tidak tercantum: semuanya diambil lagi
-const LB=['aturan','absenhari','rekap'],AKIBAT={ubahabsen:['absenhari','rekap'],tambahlibur:LB,hapuslibur:LB,libursimpan:LB,simpanaturan:LB,aktifhp:['aturan'],kodehp:['aturan'],hapusakun:['akun'],simpantampilan:['tampilan'],simpanfoto:['siswa','satufoto']};
+const LB=['aturan','absenhari','rekap'],AKIBAT={ubahabsen:['absenhari','rekap'],tambahlibur:LB,hapuslibur:LB,libursimpan:LB,simpanaturan:LB,aktifhp:['aturan'],kodehp:['aturan'],hapusakun:['akun'],simpanakun:['akun'],simpanpin:['akun'],simpantampilan:['tampilan'],simpanfoto:['siswa','satufoto']};
 function basi(aksi){const a=AKIBAT[aksi];if(!a)return kosongkan();giliran++;jalan.clear();[...simpanData.keys()].forEach(k=>{if(a.includes(aksiK(k)))simpanData.delete(k)});simpanLokal()}
 // menyimpan hasil; benar bila isinya berbeda dari yang terakhir
 function taruh(k,r){const{jam,...x}=r,isi=JSON.stringify(x),l=terakhir.get(k);simpanData.set(k,{t:isi,w:Date.now()});terakhir.set(k,isi);simpanLokal();return l!==undefined&&l!==isi}
@@ -183,13 +184,13 @@ function ambilPaket(minta,diam){
  p.then(r=>{if(r.saya&&saya&&g===giliran&&JSON.stringify(r.saya)!==JSON.stringify(saya)){saya=r.saya;mulai()}},()=>{});
  minta.forEach((a,i)=>{const k=kunciS(a),q=p.then(r=>{const h=r.hasil[i];if(!h.ok)throw Error(h.pesan);return h},x=>{if(/tidak dikenal/.test(x.message))return api(a,{},diam);throw x}).then(h=>{if(g===giliran&&taruh(k,h))gambarUlang(a);return h}).finally(()=>{if(jalan.get(k)===q)jalan.delete(k)});q.catch(()=>{});jalan.set(k,q)});
 }
-const pokok=()=>[boleh('Siswa')&&'siswa',boleh('Absensi')&&'absenhari',boleh('Pengaturan')&&'aturan',saya.peran==='Pengembang'&&'akun'].filter(Boolean);
+const pokok=()=>[boleh('Siswa')&&'siswa',boleh('Absensi')&&'absenhari',boleh('Pengaturan')&&'aturan',penuh()&&'akun'].filter(Boolean);
 // setelah ada yang disimpan, data yang ikut berubah diambil lagi di belakang supaya menu berikutnya tetap langsung tampil
-function isiUlang(){clearTimeout(isiUlang.t);isiUlang.t=setTimeout(()=>{if(saya&&!saya.ganti&&!document.hidden)ambilPaket(pokok().filter(a=>umurS(a)===Infinity),true)},1500)}
+function isiUlang(){clearTimeout(isiUlang.t);isiUlang.t=setTimeout(()=>{if(saya&&!document.hidden)ambilPaket(pokok().filter(a=>umurS(a)===Infinity),true)},1500)}
 // layar tidak digambar ulang saat ada jendela terbuka atau isian yang sedang diketik
 function gambarUlang(aksi){
  if(!saya)return;const h=rute.hash||'#beranda';if(aksi==='siswa'){const s=simpanData.get('siswa{}');if(s&&siswa)pasangSiswa(JSON.parse(s.t))}
- if(kotor||$('dialog')||!({siswa:['#beranda','#siswa'],aturan:['#pengaturan'],akun:['#pengembang'],rekap:['#absensi']}[aksi]||[]).includes(h))return;
+ if(kotor||$('dialog')||!({siswa:['#beranda','#siswa'],aturan:['#pengaturan'],akun:['#pengembang','#pengaturan'],rekap:['#absensi']}[aksi]||[]).includes(h))return;
  if(aksi==='rekap'){if(lihat.cara==='rekap'&&$('#ia'))muatRekap();return}
  const y=scrollY;buka('diam');setTimeout(()=>scrollTo(0,y),30);
 }
@@ -218,16 +219,11 @@ async function kirimIsi(aksi,isi){
  finally{clearTimeout(t)}
  if(r.ok)return r;
  if(r.kode==='SESI'&&aksi!=='masuk'&&aksi!=='masukpin'){keluarLokal();pesan(r.pesan,1)}
- if(r.kode==='GANTI')gantiSandi(true);
  throw Error(r.pesan);
 }
 function pesan(t,salah){const p=$('#pesan');if(p.showPopover){p.popover='manual';p.hidePopover();p.showPopover()}p.textContent=t;p.className='on'+(salah?' m':'');clearTimeout(pesan.t);pesan.t=setTimeout(()=>p.className='',salah?6000:3200)}
-// kata sandi tidak pernah dikirim apa adanya
-async function sidik(pengguna,sandi){
- const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(sandi),'PBKDF2',false,['deriveBits']);
- const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('hadir|'+pengguna.trim().toLowerCase()),iterations:120000},k,256);
- return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
+// OPS dan Guru BK berhak penuh; wakasek dan kepala sekolah hanya melihat hasil
+const penuh=()=>!!saya&&['Pengembang','OPS','Guru BK'].includes(saya.peran),hanyaLihat=()=>!!saya&&['Wakasek','Kepala sekolah'].includes(saya.peran);
 const hak=m=>saya?saya.peran==='Pengembang'?'Kelola':saya.hak[m]||'Tutup':'Tutup',boleh=m=>hak(m)!=='Tutup',kelola=m=>hak(m)==='Kelola';
 const f=(l,isi,ket='',kls='')=>`<label class="f ${kls}"><span>${l}</span>${isi}${ket?`<small>${ket}</small>`:''}</label>`;
 const inp=(n,v='',x='')=>`<input name="${n}" value="${esc(v)}" ${x}>`;
@@ -248,49 +244,41 @@ const tanya=(judul,teks,ya,bahaya)=>new Promise(ok=>{
 
 // ===== masuk =====
 const MINTA=['siswa','absenhari','aturan','akun'];
-function layarMasuk(perlu){
+// satu isian NIP. OPS dan Guru BK dilanjutkan ke PIN, yang lain langsung masuk. Isian dikosongkan: PIN pengembang
+function layarMasuk(){
  $('#akar').className='';
  document.title='Masuk - HADIR';
  $('#akar').innerHTML=`<div id="masuk"><div class="kr"><div class="lg">${LOGO(84)}<div><b>HADIR</b><small>${esc(sekolah)}</small></div></div>
  <div class="sc" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="kd"><div class="ft"></div><div><b>Citra Lestari</b><span>Kelas VIII.2</span></div></div><div class="gr"></div><div class="cp">Hadir tepat waktu</div></div>
  <p>Scan kartu, langsung tercatat.</p></div>
- <form>${perlu?`<h2>Buat akun pengembang</h2><p>Dibuat sekali saja. Kode pemasangan ada di Google Sheet HADIR, lembar Pengaturan.</p>
- ${f('Kode pemasangan',inp('kode','','required autocomplete="off"'))}${f('Nama lengkap',inp('nama','','required autocomplete="name"'))}`:`<div class="jm"><h2 id="slm"></h2><b id="jam"></b></div>`}
- ${f('Nama pengguna',inp('pengguna','',(perlu?'required ':'')+'autocomplete="username" autocapitalize="none" spellcheck="false"'))}
- ${f('Kata sandi',inp('sandi','',`type="password" required autocomplete="${perlu?'new':'current'}-password"`),perlu?'Paling sedikit 10 karakter.':'')}
- ${perlu?f('Ulangi kata sandi',inp('ulang','','type="password" required autocomplete="new-password"')):''}
- <button class="b u">${perlu?'Buat akun':'Masuk'}</button><div class="er" id="er" role="alert"></div>
- ${perlu?'':'<div class="kaki"><b>Petugas scan tidak perlu masuk</b><div>Cukup buka halaman scan di HP yang terdaftar.</div><button type="button" class="lk" id="lupa">Lupa kata sandi?</button>'+'</div>'}</form></div>`;
+ <form><div class="jm"><h2 id="slm"></h2><b id="jam"></b></div>
+ <div id="l1" class="lgm">${f('NIP',inp('nip','','inputmode="numeric" autocomplete="username" maxlength="40" spellcheck="false" autocapitalize="characters"'),'Tidak punya NIP? Pakai NIY, NUPTK, atau NIK yang tercatat di SATU.')}</div>
+ <div id="l2" class="lgm" hidden>${f('PIN',inp('pin','','type="password" autocomplete="current-password" maxlength="60"'))}</div>
+ <button class="b u">Masuk</button><div class="er" id="er" role="alert"></div>
+ <button type="button" class="lk" id="gn" hidden>Ganti NIP</button>
+ <div class="kaki"><b>Petugas scan tidak perlu masuk</b><div>Cukup buka halaman scan di HP yang terdaftar.</div></div></form></div>`;
  const jam=()=>{const j=$('#jam');if(!j)return;const d=new Date(),h=d.getHours();j.textContent=[h,d.getMinutes()].map(x=>String(x).padStart(2,'0')).join('.');$('#slm').textContent='Selamat '+(h<11&&h>3?'pagi':h<15&&h>3?'siang':h<18&&h>3?'sore':'malam');clearTimeout(jam.t);jam.t=setTimeout(jam,5000)};jam();
- if($('#lupa'))$('#lupa').onclick=lupaSandi;
- const F=$('#masuk form');F.onsubmit=async e=>{
-  e.preventDefault();const v=Object.fromEntries(new FormData(F)),b=$('button',F),er=$('#er');er.textContent='';
-  const salah=t=>{er.textContent=t;F.classList.remove('goyang');void F.offsetWidth;F.classList.add('goyang')};
-  if(perlu&&v.sandi.length<10)return salah('Kata sandi paling sedikit 10 karakter.');
-  if(perlu&&v.sandi!==v.ulang)return salah('Ulangan kata sandi belum sama.');
-  const a=b.textContent;b.disabled=true;b.textContent='Memeriksa...';
-  try{const r=!perlu&&!v.pengguna.trim()?await api('masukpin',{pin:v.sandi,minta:MINTA}):await api(perlu?'pasang':'masuk',{kode:v.kode,nama:v.nama,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi),minta:MINTA});simpanSesi(r.sesi);saya=r.saya;if(r.paket)MINTA.forEach((a,i)=>{const h=r.paket[i];if(h&&h.ok)taruh(kunciS(a),h)});mulai()}
-  catch(x){salah(x.message)}finally{b.disabled=false;b.textContent=a}
+ const F=$('#masuk form');let pin=false;
+ const langkah=p=>{pin=p;$('#l1').hidden=p;$('#l2').hidden=!p;$('#gn').hidden=!p;$('#er').textContent='';F.pin.value='';F.pin.inputMode=F.nip.value.trim()?'numeric':'text';(p?F.pin:F.nip).focus()};
+ $('#gn').onclick=()=>{langkah(false);F.nip.select()};
+ F.onsubmit=async e=>{
+  e.preventDefault();const b=$('.b.u',F),er=$('#er'),nip=F.nip.value.trim(),v=F.pin.value.trim();er.textContent='';
+  const salah=t=>{er.textContent=t;F.classList.remove('goyang');void F.offsetWidth;F.classList.add('goyang');if(pin)F.pin.select()};
+  if(!pin&&!nip)return langkah(true);
+  if(pin&&!v)return salah('Isi PIN dulu.');
+  b.disabled=true;b.textContent='Memeriksa...';
+  try{const r=pin&&!nip?await api('masukpin',{pin:v,minta:MINTA}):await api('masuk',{nip,pin:pin?v:undefined,minta:MINTA});
+   if(!r.sesi)return langkah(true);
+   simpanSesi(r.sesi);saya=r.saya;if(r.paket)MINTA.forEach((a,i)=>{const h=r.paket[i];if(h&&h.ok)taruh(kunciS(a),h)});mulai()}
+  catch(x){salah(x.message)}finally{b.disabled=false;b.textContent='Masuk'}
  };
- $('input',F).focus();
-}
-function lupaSandi(){
- const d=jendela(`<h2>Lupa kata sandi</h2><p><b>Akun biasa:</b> minta pengembang membuatkan kata sandi baru.</p><p><b>Pengembang:</b> buka Google Sheet HADIR di laptop, tekan menu <b>HADIR</b>, lalu <b>Lupa kata sandi pengembang</b>. Isi kode yang muncul di sini.</p>
- ${f('Kode pemulihan',inp('kode','','required autocomplete="off"'))}${f('Nama pengguna',inp('pengguna','','required autocomplete="username" autocapitalize="none" spellcheck="false"'),'Boleh diganti dengan nama baru.')}${f('Kata sandi baru',inp('sandi','','type="password" required minlength="10" autocomplete="new-password"'),'Paling sedikit 10 karakter.')}${f('Ulangi kata sandi baru',inp('ulang','','type="password" required autocomplete="new-password"'))}
- <div class="ak"><button type="button" class="b" data-tutup>Batal</button><button class="b u">Simpan dan masuk</button></div>`);
- $('form',d).onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(v.sandi!==v.ulang)return pesan('Ulangan kata sandi belum sama.',1);
-  await kerja($('.b.u',d),'Menyimpan...',async()=>{const r=await api('pulih',{kode:v.kode,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi)});simpanSesi(r.sesi);saya=r.saya;d.close();mulai();pesan('Kata sandi baru disimpan.')})};
+ F.nip.focus();
 }
 function keluarLokal(){rute.h='';rute.ingat();simpanSesi('');saya=null;siswa=null;clearTimeout(isiUlang.t);kosongkan();terakhir.clear();try{sessionStorage.removeItem(HS)}catch(e){}sekolahData=null;pilih.clear();fotoAda={};$$('dialog').forEach(d=>d.close());parkir();layarMasuk()}
-function gantiSandi(wajib){
- if($('#gs'))return;
- const d=jendela(`<h2 id="gs">${wajib?'Buat kata sandi sendiri':'Akun saya'}</h2><p>${esc(saya.nama)}, ${esc(saya.peran)}${saya.kelas?' '+esc(saya.kelas):''}. Nama pengguna: ${esc(saya.pengguna)}</p>
- ${f('Kata sandi sekarang',inp('lama','','type="password" required autocomplete="current-password"'))}${f('Kata sandi baru',inp('baru','','type="password" required minlength="10" autocomplete="new-password"'),'Paling sedikit 10 karakter.')}${f('Ulangi kata sandi baru',inp('ulang','','type="password" required autocomplete="new-password"'))}
- <div class="ak"><button type="button" class="b kiri mr" id="klr">Keluar</button>${wajib?'':'<button type="button" class="b" data-tutup>Tutup</button>'}<button class="b u">Ganti kata sandi</button></div>`);
- if(wajib)d.addEventListener('cancel',e=>e.preventDefault());
+function akunSaya(){
+ const d=jendela(`<h2>Akun saya</h2><p><b>${esc(saya.nama)}</b><br>${esc(saya.peran)}${saya.nomor?'<br><span class="ab">'+esc(saya.nomor)+'</span>':''}</p>${saya.peran==='Pengembang'?'':`<p class="ab">${penuh()?'PIN dibuat dan diganti oleh pengembang.':'Hak akses diatur oleh OPS dan Guru BK di Pengaturan.'}</p>`}
+ <div class="ak"><button type="button" class="b kiri" data-tutup>Tutup</button><button type="button" class="b mr" id="klr">Keluar</button></div>`);
  $('#klr',d).onclick=()=>{api('keluar').catch(()=>{});keluarLokal()};
- $('form',d).onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(v.baru!==v.ulang)return pesan('Ulangan kata sandi belum sama.',1);
-  await kerja($('.b.u',d),'Menyimpan...',async()=>{const r=await api('gantisandi',{lama:await sidik(saya.pengguna,v.lama),baru:await sidik(saya.pengguna,v.baru)});simpanSesi(r.sesi);saya=r.saya;d.close();pesan('Kata sandi sudah diganti.');if(wajib)mulai()})};
 }
 
 
@@ -305,13 +293,12 @@ async function logoSekolah(){
   if(r.isi){const g=new Image();g.src=r.isi;await g.decode();const c=document.createElement('canvas'),s=Math.min(1,128/Math.max(g.width,g.height));c.width=Math.round(g.width*s);c.height=Math.round(g.height*s);c.getContext('2d').drawImage(g,0,0,c.width,c.height);u=c.toDataURL('image/png')}
   pasang(u);try{localStorage.setItem(K,JSON.stringify({v:r.v,i:u}))}catch(e){}}catch(e){}
 }
-const MENU=[['beranda','Beranda',()=>boleh('Beranda')&&boleh('Absensi')&&boleh('Siswa'),()=>halBeranda()],['siswa','Siswa',()=>boleh('Siswa'),()=>halSiswa()],['kartu','Kartu',()=>boleh('Kartu')&&boleh('Siswa'),()=>halKartu()],['absensi','Absensi',()=>boleh('Absensi')&&boleh('Siswa'),()=>halAbsensi()],['pengaturan','Pengaturan',()=>boleh('Pengaturan'),()=>halPengaturan()],['pengembang','Pengembang',()=>saya.peran==='Pengembang',()=>halPengembang()]];
+const MENU=[['beranda','Beranda',()=>boleh('Beranda')&&boleh('Absensi')&&boleh('Siswa'),()=>halBeranda()],['siswa','Siswa',()=>boleh('Siswa')&&!hanyaLihat(),()=>halSiswa()],['kartu','Kartu',()=>boleh('Kartu')&&boleh('Siswa'),()=>halKartu()],['absensi','Absensi',()=>boleh('Absensi')&&boleh('Siswa'),()=>halAbsensi()],['pengaturan','Pengaturan',()=>boleh('Pengaturan'),()=>halPengaturan()],['pengembang','Pengembang',()=>saya.peran==='Pengembang',()=>halPengembang()]];
 function mulai(){
- if(saya.ganti)gantiSandi(true);
  const m=MENU.filter(x=>x[2]());
  $('#akar').className='dlm';
- $('#akar').innerHTML=`<header id="kepala"><div class="lg">${LOGO(42)}<div><b>HADIR</b><small>Kartu dan absensi</small></div></div><nav aria-label="Menu utama"><i id="pil" aria-hidden="true"></i>${m.map(x=>`<a href="#${x[0]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[x[0]]}"/></svg><span class="pjg">${x[1]}</span><span class="pdk">${PENDEK[x[1]]||x[1]}</span></a>`).join('')}</nav><button id="saya"><span>${esc(saya.nama)}</span><small>${esc(saya.peran)}${saya.kelas?' '+esc(saya.kelas):''}</small></button></header><div><div id="atas" class="tak"><img id="lgs" alt="" hidden><div class="nm2">${esc(sekolah)}<small id="tp">${esc(tahunIni()||tglTeks(hariIni()))}</small></div><span id="ptr" hidden role="status" aria-label="Memuat data"><i class="ptr"></i></span><a class="b" style="background:var(--h);border-color:var(--h);color:#fff" href="${esc(alamatScan())}" target="_blank" rel="noopener">Buka scan</a></div><main></main></div>`;logoSekolah();
- $('#saya').onclick=()=>gantiSandi();simpanLokal();if(!saya.ganti){ambilPaket(pokok().filter(a=>umurS(a)>2e4),simpanData.size>0);if(boleh('Kartu'))setTimeout(()=>{if(saya&&umurS('sekolah')===Infinity)ambil('sekolah',{},true).catch(()=>{})},5000);if(boleh('Absensi')&&boleh('Siswa'))setTimeout(async()=>{try{const s=await cepat('siswa',{},3e5);if(!saya||lihat.cara!=='rekap')return;if(!siswa)pasangSiswa(s);const q={kelas:lihat.kelas||kelasAda()[0],bulan:lihat.bulan||hariIni().slice(0,7)};if(q.kelas&&umurS('rekap',q)===Infinity)await ambil('rekap',q,true)}catch(e){}},2500);buka()}
+ $('#akar').innerHTML=`<header id="kepala"><div class="lg">${LOGO(42)}<div><b>HADIR</b><small>Kartu dan absensi</small></div></div><nav aria-label="Menu utama"><i id="pil" aria-hidden="true"></i>${m.map(x=>`<a href="#${x[0]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[x[0]]}"/></svg><span class="pjg">${x[1]}</span><span class="pdk">${PENDEK[x[1]]||x[1]}</span></a>`).join('')}</nav><button id="saya"><span>${esc(saya.nama)}</span><small>${esc(saya.peran)}</small></button></header><div><div id="atas" class="tak"><img id="lgs" alt="" hidden><div class="nm2">${esc(sekolah)}<small id="tp">${esc(tahunIni()||tglTeks(hariIni()))}</small></div><span id="ptr" hidden role="status" aria-label="Memuat data"><i class="ptr"></i></span><a class="b" style="background:var(--h);border-color:var(--h);color:#fff" href="${esc(alamatScan())}" target="_blank" rel="noopener">Buka scan</a></div><main></main></div>`;logoSekolah();
+ $('#saya').onclick=akunSaya;simpanLokal();{ambilPaket(pokok().filter(a=>umurS(a)>2e4),simpanData.size>0);if(boleh('Kartu'))setTimeout(()=>{if(saya&&umurS('sekolah')===Infinity)ambil('sekolah',{},true).catch(()=>{})},5000);if(boleh('Absensi')&&boleh('Siswa'))setTimeout(async()=>{try{const s=await cepat('siswa',{},3e5);if(!saya||lihat.cara!=='rekap')return;if(!siswa)pasangSiswa(s);const q={kelas:lihat.kelas||kelasAda()[0],bulan:lihat.bulan||hariIni().slice(0,7)};if(q.kelas&&umurS('rekap',q)===Infinity)await ambil('rekap',q,true)}catch(e){}},2500);buka()}
 }
 // penanda kuning bergeser ke menu yang aktif
 function geserPil(){const p=$('#pil'),a=$('nav a.on');if(!p)return;if(!a){p.style.width=0;return}p.style.cssText=`width:${a.offsetWidth}px;height:${a.offsetHeight}px;transform:translate(${a.offsetLeft}px,${a.offsetTop}px)`;if(!p.classList.contains('gr2'))requestAnimationFrame(()=>p.classList.add('gr2'))}
@@ -365,7 +352,7 @@ function rangkaBeranda(){
 
 // ===== Siswa =====
 // satuInfo ada bila HADIR sekolah ini terhubung ke SATU; satuJalan setelah datanya pernah diambil
-let satuInfo=null,jenjang=[];const tahunIni=()=>satuInfo&&satuInfo.ta?`Tahun pelajaran ${satuInfo.ta}${satuInfo.semester?', semester '+satuInfo.semester:''}`:'';const satuJalan=()=>!!(satuInfo&&satuInfo.terakhir),bolehSatu=()=>!!satuInfo&&kelola('Siswa')&&saya.peran!=='Wali kelas';
+let satuInfo=null,jenjang=[];const tahunIni=()=>satuInfo&&satuInfo.ta?`Tahun pelajaran ${satuInfo.ta}${satuInfo.semester?', semester '+satuInfo.semester:''}`:'';const satuJalan=()=>!!(satuInfo&&satuInfo.terakhir),bolehSatu=()=>!!satuInfo&&kelola('Siswa');
 const STK=k=>k==='Sudah'?['sd','Sudah']:k==='Ulang'?['td','Cetak ulang']:['bl','Belum'],jamTgl=w=>{const[a,b='']=w.split(' ');return`${a===hariIni()?'hari ini':tglTeks(a,{day:'numeric',month:'long'})} pukul ${b}`};
 const jenjangMati=()=>jenjang.filter(j=>!j.aktif),urutJ=()=>[...jenjang].sort((a,b)=>urut(a.nama,b.nama));
 const kelasAktif=()=>{const a=jenjangMati().length?urutJ().filter(j=>j.aktif).map(j=>esc(j.nama)):[];return a.length?' kelas '+a.join(', '):''};
@@ -380,12 +367,12 @@ function pasangSatu(){if(!$('#as'))return;$('#as').onclick=e=>ambilSatu(e.curren
 const KB='hadir.beda'+KS;
 async function bedaSatu(){
  if(!satuJalan()||!bolehSatu())return;let v=null;try{v=JSON.parse(localStorage.getItem(KB))}catch(e){}
- if(!v||v.h!==hariIni()||v.t!==satuInfo.terakhir){const t=satuInfo.terakhir;try{const d=(await api('satucek')).daftar;v={h:hariIni(),t,n:['baru','kelas','ubah','keluar','kembali','info'].reduce((n,k)=>n+(d[k]||[]).length,0),k:d.keluar.length}}catch(e){return}try{localStorage.setItem(KB,JSON.stringify(v))}catch(e){}}
+ if(!v||v.h!==hariIni()||v.t!==satuInfo.terakhir){const t=satuInfo.terakhir;try{const d=(await api('satucek')).daftar;v={h:hariIni(),t,n:['baru','kelas','ubah','keluar','kembali','info','akses'].reduce((n,k)=>n+(d[k]||[]).length,0),k:d.keluar.length}}catch(e){return}try{localStorage.setItem(KB,JSON.stringify(v))}catch(e){}}
  const p=$('#pb');if(!p||!v.n)return;p.innerHTML=`<b class="td" style="display:inline-block;margin-top:10px">${v.n} perubahan baru di SATU${v.k?`, termasuk ${v.k} siswa keluar`:''}</b><br><button class="b kc" style="margin-top:8px">Periksa perubahan</button>`;$('button',p).onclick=e=>ambilSatu(e.currentTarget);
 }
 async function ambilSatu(b){
  const r=await kerja(b,'Membaca SATU...',()=>api('satucek'));if(!r)return;
- const h=r.daftar,J=[['baru','Siswa baru'],['kelas','Pindah kelas'],['ubah','Data berubah'],['cetak','Kartu perlu dicetak ulang'],['keluar','Keluar atau lulus, kartu dinonaktifkan'],['kembali','Aktif kembali'],['jenjang','Jenjang yang ikut diaktifkan'],['info','Data sekolah yang berubah'],['lewat','Dilewati, perbaiki dulu di SATU'],['lokal','Hanya ada di HADIR, tidak diubah']].filter(j=>(h[j[0]]||[]).length),ada=['baru','kelas','ubah','keluar','kembali','info'].some(k=>(h[k]||[]).length);
+ const h=r.daftar,J=[['baru','Siswa baru'],['kelas','Pindah kelas'],['ubah','Data berubah'],['cetak','Kartu perlu dicetak ulang'],['keluar','Keluar atau lulus, kartu dinonaktifkan'],['kembali','Aktif kembali'],['jenjang','Jenjang yang ikut diaktifkan'],['akses','Akses guru dan TU'],['info','Data sekolah yang berubah'],['lewat','Dilewati, perbaiki dulu di SATU'],['lokal','Hanya ada di HADIR, tidak diubah']].filter(j=>(h[j[0]]||[]).length),ada=['baru','kelas','ubah','keluar','kembali','info','akses'].some(k=>(h[k]||[]).length);
  const d=jendela(`<h2>${ada?'Periksa sebelum disimpan':'Data sudah sama'}</h2><p>${ada?'Perbedaan antara SATU dan HADIR. Tekan barisnya untuk melihat namanya.':'Tidak ada perubahan siswa di SATU.'}</p>${(r.pertama||[]).length?`<p>Yang aktif hanya kelas ${esc(r.pertama.join(', '))}, seperti yang sudah dipakai sekarang. Jenjang lain bisa diaktifkan di Pengaturan.</p>`:''}${r.banyak?`<p class="er">${h.keluar.length} siswa keluar sekaligus. Simpan hanya kalau mereka memang lulus atau pindah.</p>`:''}
  ${J.length?`<div class="slh">${J.map(([k,t])=>`<details><summary><span>${t}</span><b>${h[k].length}</b></summary><div class="dft">${h[k].slice(0,300).map(esc).join('<br>')}${h[k].length>300?'<br>dan lainnya.':''}</div></details>`).join('')}</div>`:''}
  <p class="ab">Foto dan catatan absensi tidak berubah. QR di kartu lama tetap berfungsi, kecuali siswanya keluar atau lulus.</p><div class="ak"><button type="button" class="b kiri" data-tutup>Batal</button><button class="b u">${ada?'Simpan':'Selesai'}</button></div>`);
@@ -473,7 +460,7 @@ function tombolSiswa(s,d){
 function lihatSiswa(s){
  const b=(l,v)=>`<div><dt>${l}</dt><dd>${esc(v)||'<span class="bl">Kosong</span>'}</dd></div>`,d=jendela(`<h2>${esc(s.nama)}</h2><div class="pt">${gb(s)}<p>${s.satu?'Data dan foto siswa ini diubah di SATU, lalu tekan Ambil data SATU di Pengaturan.':'Siswa ini hanya ada di HADIR, tidak ada di SATU. Tambahkan di SATU, atau hapus dari HADIR.'}</p></div>
  <dl class="kb lh">${b('NISN',s.nisn)}${b('NIS',s.nis)}${b('Kelas',s.kelas)}${b('Jenis kelamin',s.jk)}${b('Tempat, tanggal lahir',s.ttl)}${b('Agama',s.agama)}${b('Alamat',s.alamat)}${b('Kartu',STK(s.kartu)[1])}</dl>
- <div class="ak">${s.satu||saya.peran==='Wali kelas'?'':'<button type="button" class="b mr kiri" id="hps">Hapus</button>'}${kelola('Kartu')?'<button type="button" class="b" id="hlg">Kartu hilang</button>':''}${s.foto&&s.satu&&bolehSatu()?'<button type="button" class="b" id="atf">Atur foto</button>':''}<button type="button" class="b u" data-tutup>Tutup</button></div>`);
+ <div class="ak">${s.satu?'':'<button type="button" class="b mr kiri" id="hps">Hapus</button>'}${kelola('Kartu')?'<button type="button" class="b" id="hlg">Kartu hilang</button>':''}${s.foto&&s.satu&&bolehSatu()?'<button type="button" class="b" id="atf">Atur foto</button>':''}<button type="button" class="b u" data-tutup>Tutup</button></div>`);
  if($('#atf',d))$('#atf',d).onclick=()=>aturFoto(s);if(s.foto&&!fotoAda[s.nisn])mata.observe($('.pt img',d));tombolSiswa(s,d);
 }
 
@@ -560,7 +547,7 @@ async function halBeranda(segar){
  if(!saya||rute.hash&&rute.hash!=='#beranda'||$('main')!==m)return;
  const p=new Map(r.absen.map(x=>[x[0],x[2]])),st=s=>p.get(s.nisn)||'Belum',grup=st=>st==='Hadir'?0:st==='Terlambat'?1:st==='Sakit'||st==='Izin'?2:3,hit=d=>{const h=[0,0,0,0];d.forEach(s=>h[grup(st(s))]++);return h},pk=pakaiScan(n=>p.get(n)),ikut=r.lewat&&!r.libur?siswa.filter(s=>pk(s.kelas)):siswa,h=hit(ikut),N=ikut.length,jam=v=>[v/60|0,v%60].map(x=>String(x).padStart(2,'0')).join('.'),W=['#176B3A','#F2C230','#6F8FB8','#B3202E'],akhir=r.lewat?'Tanpa keterangan':'Belum absen';
  const tf=siswa.filter(s=>!s.foto).length,kr=siswa.filter(s=>kurang(s).length).length,bk=siswa.filter(s=>s.kartu!=='Sudah').length;
- const cek=[!r.libur&&h[3]&&['belum',`${h[3]} siswa ${akhir.toLowerCase()}`,r.lewat?'Isi sakit atau izin bila ada kabar':`Setelah ${jam(r.tutup)} dihitung tanpa keterangan`],tf&&['foto',`${tf} siswa tanpa foto`,'Unggah di SATU'],kr>tf&&['kurang',`${kr} data belum lengkap`,'Lengkapi di SATU'],bk&&boleh('Kartu')&&['kartu',`${bk} kartu belum dicetak`,'Tandai setelah hasil cetaknya bagus'],o&&kelola('Pengaturan')&&o.cadang<new Date(Date.now()-14*864e5).toISOString().slice(0,10)&&['cadang','Cadangan belum diunduh','Simpan salinan data di laptop tiap dua minggu']].filter(Boolean);
+ const cek=[!r.libur&&h[3]&&['belum',`${h[3]} siswa ${akhir.toLowerCase()}`,r.lewat?'Isi sakit atau izin bila ada kabar':`Setelah ${jam(r.tutup)} dihitung tanpa keterangan`],tf&&!hanyaLihat()&&['foto',`${tf} siswa tanpa foto`,'Unggah di SATU'],kr>tf&&!hanyaLihat()&&['kurang',`${kr} data belum lengkap`,'Lengkapi di SATU'],bk&&boleh('Kartu')&&['kartu',`${bk} kartu belum dicetak`,'Tandai setelah hasil cetaknya bagus'],o&&kelola('Pengaturan')&&o.cadang<new Date(Date.now()-14*864e5).toISOString().slice(0,10)&&['cadang','Cadangan belum diunduh','Simpan salinan data di laptop tiap dua minggu']].filter(Boolean);
  const nw=new Date(),jm=nw.getHours(),baru=r.absen.filter(x=>x[2]==='Hadir'||x[2]==='Terlambat').sort((a,b)=>String(b[1]).localeCompare(String(a[1]))).slice(0,4).map(x=>[siswa.find(s=>s.nisn===x[0]),x]).filter(x=>x[0]);
  m.innerHTML=`<div id="brd" style="display:contents"><section class="sp"><div><h1>Selamat ${jm<11&&jm>3?'pagi':jm<15&&jm>3?'siang':jm<18&&jm>3?'sore':'malam'}, ${esc(saya.nama.split(',')[0])}</h1><p>${r.libur?'Hari ini libur, tidak ada absensi.':N?`${h[0]+h[1]} dari ${N} siswa sudah hadir. ${r.lewat?'Scan sudah ditutup.':'Scan ditutup pukul '+jam(r.tutup)+'.'}`:'Belum ada kelas yang scan hari ini.'}</p></div><div class="j">${[jm,nw.getMinutes()].map(x=>String(x).padStart(2,'0')).join('.')}<small>${esc(tglTeks(r.tanggal,{weekday:'long',day:'numeric',month:'long'}))}</small></div></section>
  ${r.libur?'':`<section class="k4" aria-label="Ringkasan hari ini">${['Tepat waktu','Terlambat','Sakit atau izin',akhir].map((t,i)=>`<div style="--c:${W[i]}"><b>${h[i]}</b>${t}</div>`).join('')}</section>`}
@@ -576,17 +563,18 @@ function detakBeranda(ms=15000){clearTimeout(halBeranda.t);halBeranda.t=setTimeo
 
 // ===== Siapkan sekolah: daftar langkah untuk pemasangan baru =====
 async function halSiapkan(){
- parkir();if(!siswa&&umurS('siswa')===Infinity)rangka('Siapkan sekolah','Memeriksa persiapan...',5);if(!await muatSiswa())return;const m=$('main');rangka('Siapkan sekolah','Memeriksa persiapan...',5);let a,s;
- try{[a,s]=await Promise.all([api('aturan'),api('sekolah')])}catch(e){if(saya&&rute.hash==='#siapkan'){m.innerHTML=`<div class="ks"><h2>Belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('button',m).onclick=halSiapkan}return}
+ parkir();if(!siswa&&umurS('siswa')===Infinity)rangka('Siapkan sekolah','Memeriksa persiapan...',5);if(!await muatSiswa())return;const m=$('main');rangka('Siapkan sekolah','Memeriksa persiapan...',5);let a,s,ak;
+ try{[a,s,ak]=await Promise.all([api('aturan'),api('sekolah'),api('akun')])}catch(e){if(saya&&rute.hash==='#siapkan'){m.innerHTML=`<div class="ks"><h2>Belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('button',m).onclick=halSiapkan}return}
  if(!saya||rute.hash!=='#siapkan'||$('main')!==m)return;sekolahData=s.sekolah;
  let i={};try{i=JSON.parse(s.sekolah.atur||'{}')}catch(e){}
- const hp=a.hp.filter(x=>x.aktif),lb=a.libur.filter(l=>l[0]>=hariIni()).length,kc=siswa.filter(x=>x.kartu==='Sudah').length,kr=[!i.singkat&&'nama sekolah',!i.kepsek&&'kepala sekolah',!i.terbit&&'tanggal terbit',!s.sekolah.ttd&&'tanda tangan'].filter(Boolean);
+ const op=ak.akun.filter(x=>x.aktif&&PENUH.includes(x.peran)),hp=a.hp.filter(x=>x.aktif),lb=a.libur.filter(l=>l[0]>=hariIni()).length,kc=siswa.filter(x=>x.kartu==='Sudah').length,kr=[!i.singkat&&'nama sekolah',!i.kepsek&&'kepala sekolah',!i.terbit&&'tanggal terbit',!s.sekolah.ttd&&'tanda tangan'].filter(Boolean);
  const L=[['Identitas sekolah',!!i.singkat&&!!i.kepsek,i.singkat?`${i.singkat}${kr.length?'. Belum ada: '+kr.join(', '):''}`:'Nama, alamat, logo, kepala sekolah, tanda tangan, dan warna','Isi identitas',halSekolah],
   ['Jam dan hari libur',lb>0,`Terlambat setelah ${a.terlambat}, ditutup ${a.tutup}. ${lb?lb+' hari libur terdaftar':'Hari libur belum diisi'}`,'Atur jam dan libur','#pengaturan'],
   ['Data siswa',siswa.length>0,siswa.length?`${siswa.length} siswa di ${kelasAda().length} kelas, ${siswa.filter(x=>x.foto).length} dengan foto`:satuInfo?'Tekan Ambil data SATU di Pengaturan':'HADIR belum terhubung ke SATU','Buka Pengaturan','#pengaturan'],
+  ['Yang boleh masuk',op.some(x=>x.pin),op.length?op.map(x=>x.nama+(x.pin?'':' (belum ada PIN)')).join(', '):'Pilih OPS pertama, lalu buatkan PIN-nya','Pilih OPS','#pengembang'],
   ['HP petugas',hp.length>0,hp.length?hp.map(x=>x.nama).join(', '):'Daftarkan HP yang dipakai di gerbang','Daftarkan HP','#pengaturan'],
   ['Uji satu kartu',kc>0&&hp.some(x=>x.kirim),kc?hp.some(x=>x.kirim)?'Kartu sudah dicetak dan scan sudah masuk':'Kartu sudah dicetak. Sekarang scan satu kartu dengan HP petugas':'Cetak satu lembar, lalu scan dengan HP petugas','Cetak kartu','#kartu']],n=L.filter(l=>l[1]).length;
- m.innerHTML=`<section class="ats"><div><div class="ab">${n} dari 5 langkah selesai</div><h1>${n===5?'Sekolah siap memakai HADIR':'Siapkan sekolah'}</h1></div><div><a class="b" href="#pengembang">Kembali</a></div></section>${L.map((l,k)=>`<section class="lgk${l[1]?' ok2':''}"><b aria-hidden="true">${l[1]?'✓':k+1}</b><div><h3>${l[0]}</h3><p>${esc(l[2])}</p></div><button class="b${l[1]?'':' u'}" data-k="${k}">${l[1]?'Lihat':l[3]}</button></section>`).join('')}`;
+ m.innerHTML=`<section class="ats"><div><div class="ab">${n} dari 6 langkah selesai</div><h1>${n===6?'Sekolah siap memakai HADIR':'Siapkan sekolah'}</h1></div><div><a class="b" href="#pengembang">Kembali</a></div></section>${L.map((l,k)=>`<section class="lgk${l[1]?' ok2':''}"><b aria-hidden="true">${l[1]?'✓':k+1}</b><div><h3>${l[0]}</h3><p>${esc(l[2])}</p></div><button class="b${l[1]?'':' u'}" data-k="${k}">${l[1]?'Lihat':l[3]}</button></section>`).join('')}`;
  $$('[data-k]',m).forEach(b=>b.onclick=()=>{const t=L[b.dataset.k][4];typeof t==='string'?rute.hash=t:t()});
 }
 
@@ -695,8 +683,8 @@ async function halPengaturan(){
  if(rute.hash!=='#pengaturan'||!saya)return;const k=kelola('Pengaturan'),x=k?'':'disabled',depan=r.libur.filter(l=>l[0]>=hariIni()).sort((a,b)=>a[0].localeCompare(b[0]));
  $('main').innerHTML=`<section class="ats"><h1>Pengaturan</h1></section><div class="pg">${bagianSatu()}${r.jenjang&&r.jenjang.length?`<section><h2>Jenjang yang memakai HADIR</h2><p>Jenjang yang tidak dicentang tetap tersimpan, tetapi tidak tampil di absensi, kartu, dan rekap.</p><form id="jj" style="display:flex;flex-direction:column;gap:6px">${r.jenjang.sort((a,b)=>urut(a.nama,b.nama)).map(j=>`<label class="cek"><input type="checkbox" name="aktif" value="${esc(j.nama)}"${j.aktif?' checked':''} ${x}><span>Kelas ${esc(j.nama)} <span class="ab">${j.siswa} siswa, ${j.kartu} punya kartu</span></span></label>`).join('')}${k?'<div class="ak"><button class="b u">Simpan</button></div>':''}</form></section>`:''}<section><h2>Jam absensi</h2><form id="ja" style="display:flex;flex-direction:column;gap:14px"><div class="kb">${f('Terlambat setelah',inp('terlambat',r.terlambat.replace('.',':'),`type="time" required ${x}`))}${f('Scan ditutup',inp('tutup',r.tutup.replace('.',':'),`type="time" required ${x}`))}${f('Lama hasil scan tampil (detik)',inp('pop',r.pop,`type="number" min="2" max="30" required ${x}`),'','p')}</div><div class="f"><span>Hari sekolah</span><div class="hr">${HARI.map((h,i)=>`<label class="cek"><input type="checkbox" name="hari" value="${i+1}"${r.hari.includes(i+1)?' checked':''} ${x}>${h}</label>`).join('')}</div></div>${k?'<div class="ak"><button class="b u">Simpan</button></div>':''}</form></section>
  <section><h2>HP petugas</h2><p>Hanya HP yang terdaftar yang bisa mencatat absen.</p>${r.hp.map(h=>`<div class="li"><div><b>${esc(h.nama)}</b><div class="ab">${h.aktif?h.kirim?'Terakhir mengirim '+esc(h.kirim):'Belum pernah mengirim':'<span class="bl">Nonaktif</span>'}</div></div>${k?`<button class="b kc" data-h="${esc(h.id)}" data-a="${h.aktif?'':1}">${h.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}</div>`).join('')||'<p class="ab">Belum ada HP yang terdaftar.</p>'}${k?'<div class="ak" style="justify-content:flex-start"><button class="b u" id="dh">Daftarkan HP</button></div>':''}</section>
- <section><h2>Hari libur</h2><p>Di hari libur, scan tidak dicatat dan siswa tidak dihitung tidak hadir.</p>${kelompokLibur(depan).slice(0,12).map(l=>`<div class="li"><div><b>${esc(l.ket)||'Libur'}</b><div class="ab">${esc(tglTeks(l.dari))}${l.sampai!==l.dari?' sampai '+esc(tglTeks(l.sampai)):''}${l.siap?'. Dari SIAP BK':''}</div></div>${k&&!l.siap?`<button class="b kc" data-l="${esc(l.dari)}" aria-label="Hapus libur ${esc(l.ket)}">Hapus</button>`:''}</div>`).join('')||'<p class="ab">Belum ada hari libur yang akan datang.</p>'}${k?`<div class="ak" style="justify-content:flex-start">${r.siap?'<button class="b u" id="lsb">Ambil hari libur dari SIAP BK</button>':''}<button class="b${r.siap?'':' u'}" id="tl">Tambah hari libur</button></div>`:''}</section>${k?`<section><h2>Cadangan data</h2><p>Data siswa disalin otomatis tiap hari ada perubahan, 3 salinan terakhir, di Google Sheet HADIR. Unduh juga salinannya ke laptop tiap dua minggu.</p><p>Berkasnya berisi data pribadi siswa dan absensi, tanpa foto. Jangan dibagikan.</p><div class="ab">${r.cadang?'Terakhir diunduh '+esc(tglTeks(r.cadang)):'Belum pernah diunduh'}</div><div class="ak" style="justify-content:flex-start"><button class="b u" id="cd">Unduh cadangan</button></div></section>`:''}</div>`;
- pasangSatu();if(!k)return;
+ <section><h2>Hari libur</h2><p>Di hari libur, scan tidak dicatat dan siswa tidak dihitung tidak hadir.</p>${kelompokLibur(depan).slice(0,12).map(l=>`<div class="li"><div><b>${esc(l.ket)||'Libur'}</b><div class="ab">${esc(tglTeks(l.dari))}${l.sampai!==l.dari?' sampai '+esc(tglTeks(l.sampai)):''}${l.siap?'. Dari SIAP BK':''}</div></div>${k&&!l.siap?`<button class="b kc" data-l="${esc(l.dari)}" aria-label="Hapus libur ${esc(l.ket)}">Hapus</button>`:''}</div>`).join('')||'<p class="ab">Belum ada hari libur yang akan datang.</p>'}${k?`<div class="ak" style="justify-content:flex-start">${r.siap?'<button class="b u" id="lsb">Ambil hari libur dari SIAP BK</button>':''}<button class="b${r.siap?'':' u'}" id="tl">Tambah hari libur</button></div>`:''}</section>${k?`<section><h2>Cadangan data</h2><p>Data siswa disalin otomatis tiap hari ada perubahan, 3 salinan terakhir, di Google Sheet HADIR. Unduh juga salinannya ke laptop tiap dua minggu.</p><p>Berkasnya berisi data pribadi siswa dan absensi, tanpa foto. Jangan dibagikan.</p><div class="ab">${r.cadang?'Terakhir diunduh '+esc(tglTeks(r.cadang)):'Belum pernah diunduh'}</div><div class="ak" style="justify-content:flex-start"><button class="b u" id="cd">Unduh cadangan</button></div></section>`:''}${penuh()&&saya.peran!=='Pengembang'?'<section id="aks" class="lbr"></section>':''}</div>`;
+ pasangSatu();panelAkses();if(!k)return;
  if($('#jj'))$('#jj').onsubmit=async e=>{e.preventDefault();const v=new FormData(e.target).getAll('aktif'),m=r.jenjang.filter(j=>j.aktif&&!v.includes(j.nama)&&j.kartu),b=$('#jj .b');if(!v.length)return pesan('Pilih paling sedikit satu jenjang.',1);
   if(m.length&&!await tanya(`Nonaktifkan kelas ${m.map(j=>j.nama).join(', ')}?`,`${m.reduce((n,j)=>n+j.kartu,0)} siswa di jenjang itu sudah punya kartu. Selama tidak aktif, kartunya tidak bisa dipakai scan.`,'Nonaktifkan',1))return halPengaturan();
   await kerja(b,'Menyimpan...',async()=>{await api('simpanjenjang',{aktif:v});siswa=null;pilih.clear();setelanKelas='';lihat.kelas=null;pesan('Jenjang aktif disimpan.');halPengaturan()})};
@@ -728,30 +716,51 @@ function bacaTgl(b){
 }
 
 // ===== Pengembang =====
-const PERAN=['Admin sekolah','Guru BK','Wali kelas','Kepala sekolah'],MENU_ADA=['Beranda','Siswa','Kartu','Absensi','Pengaturan'];
 async function halPengembang(){
- parkir(); if(umurS('akun')===Infinity||!siswa&&umurS('siswa')===Infinity)rangka('Pengembang','Mengambil daftar akun...');let r;
- try{r=await cepat('akun',{},3e5);if(!siswa)await muatSiswa()}catch(e){if(saya&&$('main')){$('main').innerHTML=`<div class="ks"><h2>Akun belum bisa dibuka</h2><p>${esc(e.message)}</p></div>`}return}
+ parkir(); if(umurS('akun')===Infinity||!siswa&&umurS('siswa')===Infinity)rangka('Pengembang','Mengambil daftar akses...');
+ try{await cepat('akun',{},3e5);if(!siswa)await muatSiswa()}catch(e){if(saya&&$('main')){$('main').innerHTML=`<div class="ks"><h2>Pengembang belum bisa dibuka</h2><p>${esc(e.message)}</p></div>`}return}
  if(rute.hash!=='#pengembang')return;
  $('main').innerHTML=`<section class="ats"><div><div class="ab">Hanya terlihat oleh pengembang</div><h1>Pengembang</h1></div></section>
  <div class="pg"><section><h2>Logo, kop, dan tanda tangan</h2><div class="lgs"><span id="l1"></span><div><b>Logo sekolah</b><div class="ab" style="font-weight:500">Dari SATU</div></div></div><div class="lgs"><span id="l2"></span><div><b>Logo kabupaten</b><div class="ab" style="font-weight:500">Dari SATU</div></div></div><div><b>Kepala sekolah</b><div id="ks1">Memuat...</div><div class="ab" style="font-weight:500">Nama dan NIP dari SATU</div></div><div id="ks2" class="td" hidden></div><div class="ak"><button class="b u" id="sk">Ubah kop dan tanda tangan</button></div></section>
  <section><h2>Template kartu</h2><p>Desain kartu yang dipakai saat mencetak. Bisa memakai bawaan atau desain sendiri.</p><div class="ak"><button class="b u" id="tpl">Ganti template</button></div></section>
  <section><h2>Tampilan scan</h2><p>Yang tampil di HP saat kartu discan: data, tulisan, gambar, huruf, dan letaknya.</p><div class="ak"><button class="b u" id="ts">Atur tampilan scan</button></div></section>
- <section><h2>Siapkan sekolah</h2><p>Lima langkah untuk sekolah yang baru memakai HADIR.</p><div class="ak"><a class="b u" href="#siapkan">Buka langkahnya</a></div></section></div>
- <section class="ats"><h2>Yang boleh masuk</h2><div><button class="b u" id="ta">Tambah akun</button></div></section><div class="tb"><table style="min-width:640px"><thead><tr><th>Nama</th><th>Peran</th><th>Kelas</th><th>Status</th><th></th></tr></thead><tbody>${r.akun.map((a,i)=>`<tr><td><b>${esc(a.nama)}</b><div class="ab">${esc(a.pengguna)}</div></td><td>${esc(a.peran)}</td><td>${esc(a.kelas)||'Semua kelas'}</td><td>${!a.aktif?'<span class="bl">Nonaktif</span>':a.terakhir?`<span class="sd">Aktif</span><div class="ab">Masuk ${esc(a.terakhir)}</div>`:'<span class="td">Belum masuk</span>'}</td><td><button class="b kc" data-i="${i}" aria-label="Ubah akun ${esc(a.nama)}">Ubah</button></td></tr>`).join('')}</tbody></table></div>
- <h2>Hak tiap peran</h2><div class="tb"><table style="min-width:640px"><thead><tr><th>Menu</th>${PERAN.map(p=>`<th>${p}</th>`).join('')}</tr></thead><tbody>${r.hak.filter(h=>MENU_ADA.includes(h[0])).map(h=>`<tr><td><b>${esc(h[0])}</b></td>${PERAN.map((p,i)=>`<td style="text-align:left"><span class="f">${pil('hak',['Kelola','Lihat','Tutup'],h[i+1],`data-m="${esc(h[0])}" data-r="${p}" aria-label="${esc(h[0])} untuk ${p}" style="width:auto;${h[i+1]==='Kelola'?'background:#DDEFE3':''}"`)}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="ab">Kelola: bisa mengubah. Lihat: hanya membaca. Tutup: menunya tidak muncul. Wali kelas hanya melihat kelasnya sendiri.</p>`;
- $('#ta').onclick=()=>isiAkun();$('#tpl').onclick=halTemplat;$('#ts').onclick=halTampil;$('#sk').onclick=()=>halSekolah();
- cepat('sekolah').then(q=>{if(!$('#ks1'))return;sekolahData=q.sekolah;templat=q.template||{};ttdLama=q.ttdLama||'';[['#l1','logoSek'],['#l2','logoKab']].forEach(([i,k])=>{if(q.sekolah[k]){const g=new Image();g.src=q.sekolah[k];g.alt='';$(i).replaceWith(g)}});$('#ks1').textContent=kepsekKini()||'Belum diisi di SATU';$('#ks2').hidden=!ttdLama;$('#ks2').textContent=ttdLama?`Gambar tanda tangan masih milik ${ttdLama}. Ganti sebelum mencetak kartu baru. Kartu yang sudah dicetak tetap berlaku.`:''}).catch(()=>{if($('#ks1'))$('#ks1').textContent='Belum terbaca'});$$('[data-i]').forEach(b=>b.onclick=()=>isiAkun(r.akun[b.dataset.i]));
- $$('[name=hak]').forEach(x=>{let lama=x.value;x.onchange=async()=>{x.disabled=true;try{await api('simpanhak',{menu:x.dataset.m,peran:x.dataset.r,nilai:x.value});lama=x.value;pesan(`${x.dataset.r}: ${x.dataset.m} ${x.value}.`)}catch(e){x.value=lama;pesan(e.message,1)}x.disabled=false;x.style.background=x.value==='Kelola'?'#DDEFE3':''}});
+ <section><h2>Siapkan sekolah</h2><p>Enam langkah untuk sekolah yang baru memakai HADIR.</p><div class="ak"><a class="b u" href="#siapkan">Buka langkahnya</a></div></section></div>
+ <div class="pg"><section id="aks" class="lbr"></section></div>`;
+ panelAkses();$('#tpl').onclick=halTemplat;$('#ts').onclick=halTampil;$('#sk').onclick=()=>halSekolah();
+ cepat('sekolah').then(q=>{if(!$('#ks1'))return;sekolahData=q.sekolah;templat=q.template||{};ttdLama=q.ttdLama||'';[['#l1','logoSek'],['#l2','logoKab']].forEach(([i,k])=>{if(q.sekolah[k]){const g=new Image();g.src=q.sekolah[k];g.alt='';$(i).replaceWith(g)}});$('#ks1').textContent=kepsekKini()||'Belum diisi di SATU';$('#ks2').hidden=!ttdLama;$('#ks2').textContent=ttdLama?`Gambar tanda tangan masih milik ${ttdLama}. Ganti sebelum mencetak kartu baru. Kartu yang sudah dicetak tetap berlaku.`:''}).catch(()=>{if($('#ks1'))$('#ks1').textContent='Belum terbaca'});
 }
-function isiAkun(a){
- const dev=a&&a.peran==='Pengembang';
- const d=jendela(`<h2>${a?'Ubah akun':'Tambah akun'}</h2><div class="kb">${f('Nama lengkap',inp('nama',a?.nama,'required'),'','p')}${dev?'':f('Peran',pil('peran',PERAN,a?.peran||'Guru BK'))+f('Kelas',inp('kelas',a?.kelas,'list="dk" autocomplete="off" placeholder="VII.6"')+`<datalist id="dk">${kelasAda().map(k=>`<option value="${esc(k)}">`).join('')}</datalist>`,'','kls')}${f('Nama pengguna',inp('pengguna',a?.pengguna,'required pattern="[A-Za-z0-9._\\-]{4,30}" title="4 sampai 30 huruf atau angka, tanpa spasi" autocapitalize="none" autocomplete="off" spellcheck="false"'),a?'Kalau diganti, kata sandinya harus diisi lagi.':'')}${f(a?'Kata sandi baru':'Kata sandi sementara',inp('sandi','',`type="password" minlength="10" autocomplete="new-password" ${a?'':'required'}`),dev?'Kosongkan kalau tidak diganti.':(a?'Kosongkan kalau tidak diganti. ':'')+'Paling sedikit 10 karakter. Pemiliknya diminta menggantinya saat pertama masuk.')}</div>
- ${a&&!dev?`<label class="cek"><input type="checkbox" name="aktif"${a.aktif?' checked':''}>Boleh masuk</label>`:''}<div class="ak">${a&&!dev?'<button type="button" class="b mr kiri" id="hps">Hapus</button>':''}<button type="button" class="b" data-tutup>Batal</button><button class="b u">Simpan</button></div>`),F=$('form',d);
- const kl=()=>{const k=$('.kls',d);if(k)k.hidden=F.peran.value!=='Wali kelas'};if(F.peran)F.peran.onchange=kl;kl();
- if($('#hps',d))$('#hps',d).onclick=async()=>{if(await tanya('Hapus akun '+a.nama+'?','Orang ini tidak bisa masuk lagi.','Hapus',1))await kerja($('#hps',d),'Menghapus...',async()=>{await api('hapusakun',{pengguna:a.pengguna});d.close();pesan('Akun dihapus.');halPengembang()})};
- F.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(F));if(a&&v.pengguna.trim().toLowerCase()!==a.pengguna&&!v.sandi)return pesan('Nama pengguna diganti, jadi kata sandinya harus diisi lagi.',1);
-  await kerja($('.b.u',d),'Menyimpan...',async()=>{const r=await api('simpanakun',{asal:a?.pengguna,pengguna:v.pengguna,nama:v.nama,peran:v.peran,kelas:v.kelas?kls(v.kelas):'',aktif:a&&!dev?!!v.aktif:true,sandi:v.sandi?await sidik(v.pengguna,v.sandi):''});if(r.sesi){simpanSesi(r.sesi);saya=r.saya;$('#saya span').textContent=saya.nama}d.close();pesan('Akun disimpan.');halPengembang()})};
+
+// ===== siapa yang boleh masuk: di Pengaturan untuk OPS dan Guru BK, di Pengembang ditambah tombol PIN =====
+const PENUH=['OPS','Guru BK'],PERAN=[...PENUH,'TU','Wakasek','Kepala sekolah'],BISA=[['OPS dan Guru BK','Semua menu, termasuk menentukan siapa yang boleh masuk. Masuk dengan NIP dan PIN.'],['TU','Melihat dan mengunduh absensi, memperbaiki absen, dan mencetak kartu. Masuk dengan NIP.'],['Wakasek dan kepala sekolah','Melihat dan mengunduh absensi. Masuk dengan NIP.']];
+const halAkses=()=>rute.hash==='#pengembang'?halPengembang():halPengaturan();
+async function panelAkses(){
+ const w=$('#aks');if(!w)return;const dev=saya.peran==='Pengembang';let r;
+ if(umurS('akun')===Infinity)w.innerHTML='<h2>Yang boleh masuk</h2><p class="ab">Memuat...</p>';
+ try{r=await cepat('akun',{},3e5)}catch(e){if($('#aks')===w)w.innerHTML=`<h2>Yang boleh masuk</h2><p class="er">${esc(e.message)}</p>`;return}
+ if($('#aks')!==w||!saya)return;
+ const d=r.akun.sort((a,b)=>PERAN.indexOf(a.peran)-PERAN.indexOf(b.peran)||a.nama.localeCompare(b.nama));
+ w.innerHTML=`<div class="akj"><h2>Yang boleh masuk</h2><button class="b u" id="ba">Beri akses</button></div>${d.map((a,i)=>{const p=PENUH.includes(a.peran);return`<div class="li aks"><div><b>${esc(a.nama)}</b><div class="ab">${esc(a.nomor)}</div></div><span class="pr">${esc(a.peran)}</span><span class="st">${!a.aktif?'<span class="bl">Ditutup</span>':p&&!a.pin?`<span class="td">${dev?'Belum ada PIN':'Menunggu PIN dari pengembang'}</span>`:`<span class="sd">Bisa masuk</span><small class="ab">${a.terakhir?'Terakhir '+esc(a.terakhir):'Belum pernah masuk'}</small>`}</span><span class="tb2">${dev&&p&&a.aktif?`<button class="b kc${a.pin?'':' u'}" data-pin="${i}" aria-label="${a.pin?'Ganti':'Buat'} PIN ${esc(a.nama)}">${a.pin?'Ganti PIN':'Buat PIN'}</button>`:''}<button class="b kc" data-ub="${i}" aria-label="Ubah akses ${esc(a.nama)}">Ubah</button></span></div>`}).join('')||`<p class="ab">Belum ada. ${dev?'Pilih OPS pertama, lalu buatkan PIN-nya.':''}</p>`}
+ <details><summary>Yang bisa dilakukan tiap akses</summary>${BISA.map(b=>`<p><b>${b[0]}</b><br>${b[1]}</p>`).join('')}</details>`;
+ $('#ba').onclick=e=>beriAkses(e.currentTarget);
+ $$('[data-pin]',w).forEach(b=>b.onclick=()=>isiPin(d[b.dataset.pin]));$$('[data-ub]',w).forEach(b=>b.onclick=()=>ubahAkses(d[b.dataset.ub]));
+}
+async function beriAkses(b){
+ const r=await kerja(b,'Membaca SATU...',()=>Promise.all([api('guru'),cepat('akun')]));if(!r)return;
+ const ada=new Set(r[1].akun.map(a=>a.satu)),g=r[0].guru.filter(x=>!ada.has(x.id)).sort((x,y)=>x.nama.localeCompare(y.nama));let pl=null;
+ const d=jendela(`<h2>Beri akses</h2>${f('Cari nama guru atau TU di SATU',inp('cari','','autocomplete="off" placeholder="Ketik namanya"'))}<div id="hg" class="hg" role="listbox" aria-label="Nama"></div>${f('Akses sebagai',pil('peran',PERAN,'TU'))}<p class="ab" id="kp"></p><div class="ak"><button type="button" class="b kiri" data-tutup>Batal</button><button class="b u">Simpan</button></div>`),F=$('form',d);
+ const gb=()=>{const c=F.cari.value.trim().toLowerCase(),h=g.filter(x=>!c||(x.nama+' '+x.jenis+' '+x.tugas).toLowerCase().includes(c));$('#hg',d).innerHTML=h.slice(0,40).map(x=>`<button type="button" role="option" aria-selected="${pl===x}" data-g="${esc(x.id)}"${x.nomor?'':' disabled'}><b>${esc(x.nama)}</b><small>${esc([x.jenis,x.tugas].filter(Boolean).join(', '))}${x.nomor?'. '+esc(x.nomor):'. Belum punya nomor di SATU'}</small></button>`).join('')||'<p class="ab">Nama tidak ditemukan. Tambahkan dulu orangnya di SATU.</p>';$$('[data-g]',d).forEach(b=>b.onclick=()=>{pl=g.find(x=>x.id===b.dataset.g);$$('[data-g]',d).forEach(y=>y.setAttribute('aria-selected',y===b))})};
+ const kt=()=>$('#kp',d).textContent=BISA[PENUH.includes(F.peran.value)?0:F.peran.value==='TU'?1:2][1]+(PENUH.includes(F.peran.value)?' PIN dibuat oleh pengembang.':'');
+ F.cari.oninput=()=>{pl=null;gb()};F.cari.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};F.peran.onchange=kt;gb();kt();
+ F.onsubmit=async e=>{e.preventDefault();if(!pl)return pesan('Pilih namanya dulu.',1);await kerja($('.ak .u',d),'Menyimpan...',async()=>{const q=await api('simpanakun',{satu:pl.id,peran:F.peran.value});d.close();pesan(q.pin?`${pl.nama} bisa masuk setelah PIN-nya dibuat.`:`${pl.nama} sudah bisa masuk dengan NIP.`);halAkses()})};
+}
+function ubahAkses(a){
+ const d=jendela(`<h2>${esc(a.nama)}</h2><p class="ab">${esc(a.nomor)}</p>${f('Akses sebagai',pil('peran',PERAN,a.peran))}<label class="cek"><input type="checkbox" name="aktif"${a.aktif?' checked':''}>Boleh masuk</label><div class="ak"><button type="button" class="b kiri" data-tutup>Batal</button><button type="button" class="b mr" id="hps">Hapus</button><button class="b u">Simpan</button></div>`),F=$('form',d);
+ $('#hps',d).onclick=async()=>{if(await tanya('Hapus akses '+a.nama+'?','Orang ini tidak bisa masuk HADIR lagi. Datanya di SATU tidak berubah.','Ya, hapus',1))await kerja($('#hps',d),'Menghapus...',async()=>{await api('hapusakun',{id:a.id});d.close();pesan('Akses dihapus.');halAkses()})};
+ F.onsubmit=async e=>{e.preventDefault();await kerja($('.ak .u',d),'Menyimpan...',async()=>{const q=await api('simpanakun',{id:a.id,peran:F.peran.value,aktif:F.aktif.checked});d.close();pesan(q.pin?'Disimpan. Bisa masuk setelah PIN-nya dibuat pengembang.':'Akses disimpan.');halAkses()})};
+}
+function isiPin(a){
+ const o='type="password" inputmode="numeric" pattern="[0-9]{6,12}" title="6 sampai 12 angka" minlength="6" maxlength="12" required autocomplete="new-password"',d=jendela(`<h2>${a.pin?'Ganti':'Buat'} PIN</h2><p><b>${esc(a.nama)}</b>, ${esc(a.peran)}</p>${f('PIN',inp('pin','',o),'6 sampai 12 angka. Hindari tanggal lahir atau angka berurutan.')}${f('Ulangi PIN',inp('ulang','',o))}${a.pin?'<p class="ab">PIN lama langsung tidak berlaku.</p>':''}<div class="ak"><button type="button" class="b kiri" data-tutup>Batal</button><button class="b u">Simpan</button></div>`),F=$('form',d);
+ F.onsubmit=async e=>{e.preventDefault();if(F.pin.value!==F.ulang.value)return pesan('Ulangan PIN belum sama.',1);await kerja($('.ak .u',d),'Menyimpan...',async()=>{await api('simpanpin',{id:a.id,pin:F.pin.value});d.close();pesan('PIN disimpan. Sampaikan langsung ke orangnya.');halAkses()})};
 }
 
 // ===== pemberitahuan versi baru, sama seperti SATU: diperiksa tiap 5 menit dan saat halaman dibuka lagi =====
@@ -771,14 +780,13 @@ cekVersi();setInterval(cekVersi,3e5);document.addEventListener('visibilitychange
  if(!API){$('#akar').innerHTML='<main><div class="ks"><h2>Alamat sekolah tidak dikenal</h2><p>Periksa lagi alamat HADIR sekolah Anda, atau hubungi pengembang.</p></div></main>';return}
  $('#akar').innerHTML=`<div id="masuk"><div class="lg">${LOGO(84)}</div></div>`;
  // kunjungan berikutnya tidak menunggu: nama dan warna sekolah diingat, dan data terakhir di tab ini langsung dipakai
- const AW='hadir.awal'+KS,terap=r=>{sekolah=r.sekolah||sekolah;pakaiTema(r.tema);if(window.TANDA)TANDA.pasang(r.tanda);try{r.perlu?localStorage.removeItem(AW):localStorage.setItem(AW,JSON.stringify({sekolah:r.sekolah,tema:r.tema,tanda:r.tanda}))}catch(e){}};
+ const AW='hadir.awal'+KS,terap=r=>{sekolah=r.sekolah||sekolah;pakaiTema(r.tema);if(window.TANDA)TANDA.pasang(r.tanda);try{localStorage.setItem(AW,JSON.stringify({sekolah:r.sekolah,tema:r.tema,tanda:r.tanda}))}catch(e){}};
  let ingat=null,bawa=null;try{ingat=JSON.parse(localStorage.getItem(AW));bawa=sesi&&JSON.parse(sessionStorage.getItem(HS))}catch(e){}
  try{const awalan=api('mulai');awalan.catch(()=>{});
-  if(ingat){terap(ingat);const nanti=()=>awalan.then(r=>{terap(r);if(r.perlu&&!saya){simpanSesi('');layarMasuk(true)}},()=>{});
+  if(ingat){terap(ingat);const nanti=()=>awalan.then(terap,()=>{});
    if(bawa&&bawa.saya){saya=bawa.saya;bawa.isi.forEach(([k,v])=>{simpanData.set(k,v);terakhir.set(k,v.t)});mulai();return nanti()}
    if(!sesi){layarMasuk();return nanti()}}
   const r=await awalan;terap(r);
-  if(r.perlu){simpanSesi('');return layarMasuk(true)}
   if(sesi){try{saya=(await api('saya')).saya;return mulai()}catch(e){if(saya===null&&!sesi)return;simpanSesi('')}}
   layarMasuk();
  }catch(e){$('#akar').innerHTML=`<main><div class="ks"><h2>HADIR belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div></main>`;$('button').onclick=awal}
