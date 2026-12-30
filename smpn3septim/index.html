@@ -2,15 +2,28 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>HADIR · SMP Negeri 3 Sepatan Timur</title>
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F3A6B">
+<title>HADIR</title>
 <link rel="icon" href="/hadir/utama/ikon.svg" type="image/svg+xml">
-<link rel="icon" href="/hadir/utama/ikon-192.png" type="image/png">
-<meta http-equiv="refresh" content="0; url=/hadir/utama/">
-<script>location.replace('/hadir/utama/' + location.hash);</script>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0F3A6B;color:#fff;font:500 17px/1.5 "Segoe UI",Roboto,Arial,sans-serif;text-align:center;padding:20px;box-sizing:border-box}img{width:84px}button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 28px;background:#F2C230;color:#12263F;cursor:pointer}</style>
 </head>
-<body style="margin:0;padding:40px;background:#0F3A6B;color:#fff;font-family:Arial,sans-serif;text-align:center">
-<p><a style="color:#F2C230" href="/hadir/utama/">Buka HADIR</a></p>
+<body>
+<img src="/hadir/utama/ikon.svg" alt="HADIR"><div id="k" role="status"></div>
+<script>
+// Satu halaman untuk semua alamat: hadir/namasekolah dan hadir/namasekolah/scan. Isinya diambil dari hadir/utama atau hadir/scan.
+(function(){
+ var m=/^\/hadir\/([a-z0-9]{3,30})(\/scan)?\/?$/i.exec(location.pathname),k=document.getElementById('k');
+ if(!m){k.textContent='Alamat HADIR tidak dikenal. Periksa lagi tulisannya.';return}
+ var s=m[1].toLowerCase(),d=(s==='master'?'/hadir/uji/':'/hadir/')+(m[2]?'scan/':'utama/'),ada=false;
+ fetch(d+'index.html',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  var p='<base href="'+d+'"><script>window.HADIR_KODE='+JSON.stringify(s==='master'?'':s)+';window.HADIR_RUMAH='+JSON.stringify('/hadir/'+s+'/')+'<\/script>';
+  ada=true;t=t.replace('<meta charset="utf-8">',function(x){return x+p});
+  document.open();document.write(t);document.close();
+ }).catch(function(){if(ada)return;k.textContent='HADIR belum bisa dibuka. Periksa internet, lalu coba lagi.';var b=document.createElement('button');b.textContent='Coba lagi';b.onclick=function(){location.reload()};k.after(b)});
+})();
+</script>
 </body>
 </html>
