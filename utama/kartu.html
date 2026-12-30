@@ -128,7 +128,7 @@ body{background:#EEF3F8}.app{padding:0;display:block}.panel{display:none}
 body.sekolah .app{display:flex;padding:2px}body.sekolah .panel{display:block;position:static;max-height:none;box-shadow:none;width:360px}
 body.sekolah .panel h1,body.sekolah .tabs,body.sekolah .aksi,body.sekolah #pane-data,body.sekolah #pane-cetak{display:none!important}body.sekolah #pane-sekolah{display:block}
 body.sekolah .panel summary{font-size:15px}body.sekolah .panel label{font-size:14px}body.sekolah .panel input:not([type=checkbox]),body.sekolah .panel select{min-height:42px;font-size:15px}body.sekolah .note{font-size:13px}
-body.sekolah #preview{flex:1 1 300px}
+body.sekolah #preview{flex:1 1 300px}@media screen{.sheet.smb{display:none}}body.satu .dsatu{display:none!important}.ksatu{display:none}body.satu .ksatu{display:block}
 #preview{overflow:hidden}.sheet{box-shadow:0 2px 10px rgba(18,38,63,.18);margin:4px 4px 16px}
 @media print{body{background:#fff}.sheet{box-shadow:none;margin:0}body.sekolah .panel{display:none}}
 </style>
@@ -177,12 +177,12 @@ body.sekolah #preview{flex:1 1 300px}
  </div>
  <div class="pane" id="pane-sekolah">
  <details open><summary>Logo</summary>
-  <label>Logo sekolah (PNG)<input type="file" accept="image/*" data-logo="sek"></label>
-  <label>Logo kabupaten (PNG)<input type="file" accept="image/*" data-logo="kab"></label>
-  <p class="note" id="statusLogo">Memakai logo bawaan.</p>
+  <p class="note ksatu">Logo sekolah dan logo kabupaten mengikuti SATU. Ubah di SATU, lalu tekan Ambil data SATU.</p><label class="dsatu">Logo sekolah (PNG)<input type="file" accept="image/*" data-logo="sek"></label>
+  <label class="dsatu">Logo kabupaten (PNG)<input type="file" accept="image/*" data-logo="kab"></label>
+  <p class="note dsatu" id="statusLogo">Memakai logo bawaan.</p>
   <label>Transparansi watermark logo (%)<input type="number" id="wmOp" value="28" min="5" max="60" step="1"></label>
   <label><input type="checkbox" id="wmOff" style="width:auto" checked> Tanpa watermark logo</label>
-  <button type="button" id="logoAsal" class="alt">Kembalikan logo bawaan</button>
+  <button type="button" id="logoAsal" class="alt dsatu">Kembalikan logo bawaan</button>
  </details>
  <details><summary>Nama dan alamat sekolah (kop)</summary>
   <label>Pemerintah<input id="pemda" value="PEMERINTAH KABUPATEN TANGERANG"></label>
@@ -195,8 +195,9 @@ body.sekolah #preview{flex:1 1 300px}
   <label>Tempat &amp; tanggal terbit<input id="terbit" placeholder="Sepatan Timur, ..."></label>
  </details>
  <details><summary>Kepala sekolah, tanda tangan, stempel</summary>
-  <label>Nama kepala sekolah<input id="kepsek"></label>
-  <label>NIP<input id="nip"></label>
+  <p class="note ksatu">Nama dan NIP kepala sekolah mengikuti SATU.</p>
+  <label class="dsatu">Nama kepala sekolah<input id="kepsek"></label>
+  <label class="dsatu">NIP<input id="nip"></label>
   <label>Gambar tanda tangan + stempel / barcode kepala sekolah (PNG)<input type="file" accept="image/*" id="barcode"></label>
   <label>Penempatan<select id="bcMode"><option value="timpa">Menimpa tulisan (tanda tangan + stempel)</option><option value="bawah">Di bawah tulisan Kepala Sekolah (barcode/QR)</option></select></label>
   <label><input type="checkbox" id="bcTransparan" checked style="width:auto"> Hapus latar gambar (jadi transparan) &amp; pangkas tepi</label>
@@ -3548,20 +3549,22 @@ window.HADIR={
  siswa(d){KODE={};d.forEach(x=>KODE[x.nisn]=x.kode);siswa=d.length?d.map(x=>({...baru(),...x,foto:x.gambar||''})):[baru()];aktif=0;$('cakup').value='semua';buangBlobLama();daftar();render()},
  susun(o){Object.entries(o).forEach(([k,v])=>$(k)[typeof v==='boolean'?'checked':'value']=v);render();return $('info').textContent},
  info:()=>$('info').textContent,
+ // di layar hanya satu lembar yang tampil supaya ringan; cetak tetap semua lembar
+ lembar(i){const d=[...document.querySelectorAll('#preview .sheet')];i=Math.max(0,Math.min(i,d.length-1));d.forEach((s,n)=>s.classList.toggle('smb',n!==i));HADIR.ke=i;return{i,n:d.length}},
  // koreksi printer: hanya sisi belakang susunan bolak-balik yang digeser (mm)
  geser(g){$('geser').textContent=g&&(g.x||g.y)?`.sheet.sisi-b>*{translate:${+g.x}mm ${+g.y}mm}`:''},
  alamat(u){if(u)$('qrAlamat').value=u},
  // sekolah lain mulai dari isian dan logo kosong, supaya tidak memakai identitas sekolah ini
  bersih(){const k='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';BAWAAN.depan=BAWAAN.kab=BAWAAN.sek=k;['pemda','sekolah','alamatSek','kota','singkat','terbit','kepsek','nip'].forEach(x=>$(x).value='');['pemda','sekolah','alamatSek','kota','singkat'].forEach(x=>$(x).placeholder='Belum diisi')},
  cetak:()=>$('cetak').onclick(),
- async unduh(lapor){$('fmt').value='pdf';const o=new MutationObserver(()=>lapor($('statusUnduh').textContent));o.observe($('statusUnduh'),{childList:true,characterData:true,subtree:true});try{await $('unduh').onclick();await 0;lapor($('statusUnduh').textContent);return /^Selesai/.test($('statusUnduh').textContent)}finally{o.disconnect()}},
+ async unduh(lapor){document.querySelectorAll('#preview .smb').forEach(s=>s.classList.remove('smb'));$('fmt').value='pdf';const o=new MutationObserver(()=>lapor($('statusUnduh').textContent));o.observe($('statusUnduh'),{childList:true,characterData:true,subtree:true});try{await $('unduh').onclick();await 0;lapor($('statusUnduh').textContent);return /^Selesai/.test($('statusUnduh').textContent)}finally{o.disconnect();HADIR.lembar(HADIR.ke||0)}},
  async ambilSekolah(){const a={};TULIS.forEach(k=>a[k]=$(k).value);CENTANG.forEach(k=>a[k]=$(k).checked);a.barcodeRasio=barcodeRasio;
   const kecil=async(u,m)=>u?kecilkan(await(await fetch(u)).blob(),'png',m):'';
-  return{nama:$('singkat').value.trim(),tema:$('tema').value,atur:JSON.stringify(a),logoSek:await kecil(logo.sek,400),logoKab:await kecil(logo.kab,400),ttd:await kecil(barcode,600)}},
+  return{nama:$('singkat').value.trim(),tema:$('tema').value,atur:JSON.stringify(a),logoSek:await kecil(logo.sek,400),logoKab:await kecil(logo.kab,400),ttd:await kecil(barcode,600),ttdBaru:barcodeAsli!==HADIR.ttdAsal?1:undefined}},
  async pasangSekolah(o){let a={};try{a=JSON.parse(o.atur||'{}')}catch(e){}
   TULIS.forEach(k=>{if(a[k]!=null)$(k).value=a[k]});CENTANG.forEach(k=>{if(a[k]!=null)$(k).checked=a[k]});
-  logo.sek=o.logoSek||'';logo.kab=o.logoKab||'';barcode=barcodeAsli=o.ttd||'';barcodeRasio=a.barcodeRasio||1;statusLogo();statusBarcode();await siapLogo()},
- mode(sekolah){if(HADIR.tutupTemplate)HADIR.tutupTemplate();document.body.classList.toggle('sekolah',sekolah);if(sekolah){HADIR.siswa([{nisn:'0120000010',nis:'242510',nama:'Siswa Contoh',ttl:'Tangerang, 1 Januari 2014',agama:'Islam',jk:'Laki-laki',alamat:'Kp. Contoh RT 01/02 Desa Contoh, Kec. Sepatan Timur',kode:'000000000000'}]);HADIR.susun({mode:'pasang',jarak:'mudah'})}},
+  logo.sek=o.logoSek||'';logo.kab=o.logoKab||'';barcode=barcodeAsli=HADIR.ttdAsal=o.ttd||'';barcodeRasio=a.barcodeRasio||1;statusLogo();statusBarcode();await siapLogo()},
+ mode(sekolah,satu){if(HADIR.tutupTemplate)HADIR.tutupTemplate();document.body.classList.toggle('sekolah',sekolah);document.body.classList.toggle('satu',!!(sekolah&&satu));if(sekolah){HADIR.siswa([{nisn:'0120000010',nis:'242510',nama:'Siswa Contoh',ttl:'Tangerang, 1 Januari 2014',agama:'Islam',jk:'Laki-laki',alamat:'Kp. Contoh RT 01/02 Desa Contoh, Kec. Sepatan Timur',kode:'000000000000'}]);HADIR.susun({mode:'pasang',jarak:'mudah'})}},
  async excel(f){const r=await bacaExcel(f);for(const s of r.data){s.cetak=await fotoCetak(s.foto);s.kecil=await fotoKecil(s.foto);delete s.foto}return r},
  async foto(f,hapus){const r=await prosesFoto(f,hapus),u=hapus&&r.aman?await bingkaiFoto(r.url,await pasFoto(r.url,r.ruang)):r.url;return{cetak:await fotoCetak(u),kecil:await fotoKecil(u),aman:r.aman}},
  // untuk mengatur posisi foto sendiri: bahan = foto tanpa latar dan posisi yang disarankan
