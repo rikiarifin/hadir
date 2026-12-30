@@ -3,7 +3,10 @@ window.REKAP=(()=>{
 const BLN=t=>tglTeks(t+'-01',{month:'long',year:'numeric'}),KN='hadir.ttd.'+(SKL.lain?SKL.nama||'':''),simpan={};
 const WR={H:['16A34A','DCFCE7'],S:['2563EB','DBEAFE'],I:['B45309','FEF3C7'],A:['DC2626','FEE2E2'],T:['B45309','FFEDD5']},JML=['H','S','I','A','T'];
 const KET='H = Hadir, T = Terlambat, S = Sakit, I = Izin, A = Alfa (tanpa keterangan). Tanda - = tidak dihitung. Kolom merah = libur. Jumlah H sudah termasuk T.';
-const ttd=kelas=>{let x={};try{x=JSON.parse(localStorage.getItem(KN))||{}}catch(e){}const w=(x.wali||{})[kelas]||{},b=x.bk||{};return{x,wali:{nama:w.nama||(saya.peran==='Wali kelas'?saya.nama:''),nip:w.nip||''},bk:{nama:b.nama||(saya.peran==='Guru BK'?saya.nama:''),nip:b.nip||''}}};
+// tahun pelajaran dan semester mengikuti bulan yang dicetak; wali kelas dari SATU hanya untuk tahun pelajaran yang sedang berjalan
+const TP=b=>{const y=+b.slice(0,4),g=+b.slice(5)>6;return[g?`${y}/${y+1}`:`${y-1}/${y}`,g?'Ganjil':'Genap']},judulB=b=>`Bulan: ${BLN(b)}, Tahun Pelajaran ${TP(b)[0]}, Semester ${TP(b)[1]}`;
+const waliSatu=kelas=>{const s=satuInfo||{},w=(s.wali||{})[kelas];return w&&w[0]&&(!lihat.bulan||TP(lihat.bulan)[0]===s.ta)?{nama:w[0],nip:w[1]||'',satu:1}:null};
+const ttd=kelas=>{let x={};try{x=JSON.parse(localStorage.getItem(KN))||{}}catch(e){}const w=(x.wali||{})[kelas]||{},b=x.bk||{};return{x,wali:waliSatu(kelas)||{nama:w.nama||(saya.peran==='Wali kelas'?saya.nama:''),nip:w.nip||''},bk:{nama:b.nama||(saya.peran==='Guru BK'?saya.nama:''),nip:b.nip||''}}};
 // r = jawaban aksi rekap. Isi per tanggal diambil dari absensi harian, 5 permintaan sekaligus.
 async function ambil(r,kelas,bulan,kabar){
  const kunci=kelas+bulan;if(simpan.kunci===kunci&&simpan.r===r)return simpan.isi;
@@ -30,7 +33,7 @@ function html(d){
 h1{font-size:13px;text-align:center;margin:0}.b{text-align:center;margin:2px 0 8px}table{width:100%;border-collapse:collapse;text-align:center}thead{display:table-header-group}tr{break-inside:avoid}th,td{border:1px solid #000;padding:2px 1px;font-size:9px}th{background:#f0f0f0}thead tr+tr th{width:20px}.nm2{text-align:left;padding:2px 4px;font-size:9.5px;white-space:nowrap}.L{background:#FBD0D0}.X{background:#E5E7EB}
 ${JML.map(x=>`.${x}{color:#${WR[x][0]};font-weight:bold}.j${x}{color:#${WR[x][0]};background:#${WR[x][1]};font-weight:bold;width:21px}`).join('')}.kt{font-size:9.5px;margin:6px 0 0}.ttd{display:flex;justify-content:space-between;margin-top:18px;break-inside:avoid;font-size:11.5px;text-align:center}.ttd div{width:250px}.ttd p{margin:0}.nm{padding-top:52px}</style></head><body>
 <div class="kop">${d.kab?`<img src="${esc(d.kab)}" alt="">`:'<i></i>'}<div>${d.kop.map((x,i)=>x?`<p class="${'askk'[i]}">${esc(x)}</p>`:'').join('')}</div>${d.sek?`<img src="${esc(d.sek)}" alt="">`:'<i></i>'}</div>
-<h1>REKAP ABSENSI BULANAN KELAS ${esc(d.kelas)}</h1><p class="b">Bulan: ${esc(BLN(d.bulan))}</p>
+<h1>REKAP ABSENSI BULANAN KELAS ${esc(d.kelas)}</h1><p class="b">${esc(judulB(d.bulan))}</p>
 <table><thead><tr><th rowspan="2">No</th><th rowspan="2">NISN</th><th rowspan="2" class="nm2">Nama Siswa</th><th colspan="${n}">Tanggal</th><th colspan="5">Jumlah</th></tr><tr>${d.hari.map((_,i)=>`<th${d.libur[i]?' class="L"':''}>${i+1}</th>`).join('')}${JML.map(x=>`<th class="j${x}">${x}</th>`).join('')}</tr></thead>
 <tbody>${d.baris.map((b,i)=>`<tr><td>${i+1}</td><td>${esc(b.nisn)}</td><td class="nm2">${esc(b.nama)}</td>${b.sel.map(x=>`<td class="${x===''?'X':x==='-'?'':x}">${x==='L'?'':x}</td>`).join('')}${JML.map(x=>`<td class="j${x}">${b.j[x]}</td>`).join('')}</tr>`).join('')}</tbody></table>
 <p class="kt"><b>Keterangan:</b> ${esc(KET)}</p>${d.ket.length?`<p class="kt"><b>Hari libur:</b> ${d.ket.map(esc).join('; ')}</p>`:''}<div class="ttd">${k('Mengetahui,','Wali Kelas',t.wali)}${k(d.tempat+tglKini(),'Guru BK',t.bk)}</div></body></html>`;
@@ -48,7 +51,7 @@ async function excel(d){
  const gaya=({b,u,s=10,c,bg,g,al='center'}={})=>ke(Z,`<xf numFmtId="0" fontId="${ke(F,`<font>${b?'<b/>':''}${u?'<u/>':''}<sz val="${s}"/>${c?`<color rgb="FF${c}"/>`:''}<name val="Arial"/></font>`)}" fillId="${bg?ke(W,`<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/></patternFill></fill>`):0}" borderId="${g?1:0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${al}" vertical="center"/></xf>`);
  gaya({al:'left'});const n=d.hari.length,ak=3+n+4,B=[],gab=[],tg={};
  const isi=(r,c,v,s)=>{(B[r]=B[r]||[])[c]=[v,s]},satu=(r,a,z,v,s)=>{for(let c=a;c<=z;c++)isi(r,c,c===a?v:'',s);gab.push(`${kol(a)}${r+1}:${kol(z)}${r+1}`)};
- d.kop.forEach((x,i)=>satu(i,0,ak,x,gaya({b:i<2,s:[11,14,9,9][i]})));satu(5,0,ak,`REKAP ABSENSI BULANAN KELAS ${d.kelas}`,gaya({b:1,s:12}));satu(6,0,ak,'Bulan: '+BLN(d.bulan),gaya());
+ d.kop.forEach((x,i)=>satu(i,0,ak,x,gaya({b:i<2,s:[11,14,9,9][i]})));satu(5,0,ak,`REKAP ABSENSI BULANAN KELAS ${d.kelas}`,gaya({b:1,s:12}));satu(6,0,ak,judulB(d.bulan),gaya());
  const h=gaya({b:1,s:9,bg:'F0F0F0',g:1});['No','NISN','Nama Siswa'].forEach((x,c)=>{isi(8,c,x,h);isi(9,c,'',h);gab.push(`${kol(c)}9:${kol(c)}10`)});satu(8,3,2+n,'Tanggal',h);satu(8,3+n,ak,'Jumlah',h);
  d.hari.forEach((_,i)=>isi(9,3+i,i+1,d.libur[i]?gaya({b:1,s:9,bg:'FBD0D0',g:1}):h));JML.forEach((x,i)=>isi(9,3+n+i,x,gaya({b:1,s:9,c:WR[x][0],bg:WR[x][1],g:1})));
  const t0=gaya({s:9,g:1}),tk=gaya({s:9,g:1,al:'left'});let r=10;
@@ -69,8 +72,8 @@ async function excel(d){
  a.href=URL.createObjectURL(bl);a.download=nama(d).replace(/[^\w. -]/g,'-')+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);
 }
 function atur(kelas){
- const t=ttd(kelas),i=(l,n,v)=>f(l,inp(n,v,'maxlength="80" autocomplete="off"')),d=jendela(`<h2>Tanda tangan rekap</h2><p>Kalau dikosongkan, dicetak titik-titik untuk diisi tangan.</p><div class="kb">${i('Wali kelas '+esc(kelas),'wn',t.wali.nama)}${i('NIP wali kelas','wp',t.wali.nip)}${i('Guru BK','bn',t.bk.nama)}${i('NIP Guru BK','bp',t.bk.nip)}</div><div class="ak"><button type="button" class="b" data-tutup>Batal</button><button class="b u">Simpan</button></div>`);
- $('form',d).onsubmit=e=>{e.preventDefault();const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,x.trim()])),x=t.x;(x.wali=x.wali||{})[kelas]={nama:v.wn,nip:v.wp};x.bk={nama:v.bn,nip:v.bp};try{localStorage.setItem(KN,JSON.stringify(x))}catch(e){}d.close();pesan('Nama penanda tangan disimpan di perangkat ini.')};
+ const t=ttd(kelas),i=(l,n,v)=>f(l,inp(n,v,'maxlength="80" autocomplete="off"')),d=jendela(`<h2>Tanda tangan rekap</h2><p>Kalau dikosongkan, dicetak titik-titik untuk diisi tangan.</p><div class="kb">${t.wali.satu?`<div class="f p"><span>Wali kelas ${esc(kelas)}, dari SATU</span><b>${esc(t.wali.nama)}</b><small>NIP ${esc(t.wali.nip)||'belum diisi di SATU'}</small></div>`:i('Wali kelas '+esc(kelas),'wn',t.wali.nama)+i('NIP wali kelas','wp',t.wali.nip)}${i('Guru BK','bn',t.bk.nama)}${i('NIP Guru BK','bp',t.bk.nip)}</div><div class="ak"><button type="button" class="b" data-tutup>Batal</button><button class="b u">Simpan</button></div>`);
+ $('form',d).onsubmit=e=>{e.preventDefault();const v=Object.fromEntries([...new FormData(e.target)].map(([k,x])=>[k,x.trim()])),x=t.x;if(!t.wali.satu)(x.wali=x.wali||{})[kelas]={nama:v.wn,nip:v.wp};x.bk={nama:v.bn,nip:v.bp};try{localStorage.setItem(KN,JSON.stringify(x))}catch(e){}d.close();pesan('Nama penanda tangan disimpan di perangkat ini.')};
 }
 return{ambil,cetak,excel,html,atur};
 })();
