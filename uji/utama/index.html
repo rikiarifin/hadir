@@ -148,22 +148,52 @@ try{sesi=sessionStorage.getItem(KS)||''}catch(e){}
 // warna aplikasi mengikuti warna kartu yang dipilih sekolah
 function pakaiTema(t){const w={hijau:['#14532D','#F2C230'],marun:['#6B1220','#F3DFC1'],hitam:['#1F2937','#F59E42']}[t],r=document.documentElement.style;['--n','--k'].forEach((k,i)=>w?r.setProperty(k,w[i]):r.removeProperty(k));$('meta[name=theme-color]').content=w?w[0]:'#0F3A6B'}
 
-// data yang baru dibaca disimpan sebentar supaya pindah menu tidak menunggu; dikosongkan tiap ada yang disimpan
-const BACA=new Set(['mulai','saya','logo','siswa','satucek','satufoto','foto','kartudata','sekolah','akun','kartu','data','absenhari','rekap','aturan','tampilan','liburcek']),simpanData=new Map(),kunciS=(a,i)=>a+JSON.stringify(i);
+// Cara kerja data, sama seperti SATU: diambil sekali di awal, lalu semua menu memakai yang tersimpan.
+// Yang sudah lama diperbarui diam-diam di belakang; layar digambar ulang hanya bila isinya berubah.
+const BACA=new Set(['mulai','saya','logo','siswa','satucek','satufoto','foto','kartudata','sekolah','akun','kartu','data','absenhari','rekap','aturan','tampilan','liburcek','paket']);
+const HS='hadir.isi'+KS,simpanData=new Map(),terakhir=new Map(),jalan=new Map(),kunciS=(a,i={})=>a+JSON.stringify(i),aksiK=k=>k.split('{')[0];
 const umurS=(a,i={})=>{const s=simpanData.get(kunciS(a,i));return s?Date.now()-s.w:Infinity};
-let giliran=0;const kosongkan=()=>{giliran++;simpanData.clear()};
+let giliran=0,kotor=false;
+function simpanLokal(){clearTimeout(simpanLokal.t);simpanLokal.t=setTimeout(()=>{try{if(!saya||!sesi)return sessionStorage.removeItem(HS);sessionStorage.setItem(HS,JSON.stringify({saya,isi:[...simpanData].filter(x=>aksiK(x[0])!=='sekolah')}))}catch(e){try{sessionStorage.removeItem(HS)}catch(x){}}},300)}
+const kosongkan=()=>{giliran++;simpanData.clear();jalan.clear();simpanLokal()};
+// yang ikut berubah saat sesuatu disimpan; yang tidak tercantum: semuanya diambil lagi
+const LB=['aturan','absenhari','rekap'],AKIBAT={ubahabsen:['absenhari','rekap'],tambahlibur:LB,hapuslibur:LB,libursimpan:LB,simpanaturan:LB,aktifhp:['aturan'],kodehp:['aturan'],hapusakun:['akun'],simpantampilan:['tampilan']};
+function basi(aksi){const a=AKIBAT[aksi];if(!a)return kosongkan();giliran++;jalan.clear();[...simpanData.keys()].forEach(k=>{if(a.includes(aksiK(k)))simpanData.delete(k)});simpanLokal()}
+// menyimpan hasil; benar bila isinya berbeda dari yang terakhir
+function taruh(k,r){const{jam,...x}=r,isi=JSON.stringify(x),l=terakhir.get(k);simpanData.set(k,{t:isi,w:Date.now()});terakhir.set(k,isi);simpanLokal();return l!==undefined&&l!==isi}
+function ambil(aksi,isi={},diam,belakang){
+ const k=kunciS(aksi,isi);if(jalan.has(k))return jalan.get(k);
+ const g=giliran,p=api(aksi,isi,diam).then(r=>{if(g===giliran&&taruh(k,r)&&belakang)gambarUlang(aksi);return r}).finally(()=>{if(jalan.get(k)===p)jalan.delete(k)});
+ jalan.set(k,p);return p;
+}
+// beberapa data sekaligus dalam satu permintaan
+function ambilPaket(minta,diam){
+ minta=minta.filter(x=>!jalan.has(kunciS(x)));if(!minta.length)return;
+ const g=giliran,p=api('paket',{minta},diam);
+ p.then(r=>{if(r.saya&&saya&&g===giliran&&JSON.stringify(r.saya)!==JSON.stringify(saya)){saya=r.saya;mulai()}},()=>{});
+ minta.forEach((a,i)=>{const k=kunciS(a),q=p.then(r=>{const h=r.hasil[i];if(!h.ok)throw Error(h.pesan);return h},x=>{if(/tidak dikenal/.test(x.message))return api(a,{},diam);throw x}).then(h=>{if(g===giliran&&taruh(k,h))gambarUlang(a);return h}).finally(()=>{if(jalan.get(k)===q)jalan.delete(k)});q.catch(()=>{});jalan.set(k,q)});
+}
+const pokok=()=>[boleh('Siswa')&&'siswa',boleh('Absensi')&&'absenhari',boleh('Pengaturan')&&'aturan',saya.peran==='Pengembang'&&'akun'].filter(Boolean);
+// setelah ada yang disimpan, data yang ikut berubah diambil lagi di belakang supaya menu berikutnya tetap langsung tampil
+function isiUlang(){clearTimeout(isiUlang.t);isiUlang.t=setTimeout(()=>{if(saya&&!saya.ganti&&!document.hidden)ambilPaket(pokok().filter(a=>umurS(a)===Infinity),true)},1500)}
+// layar tidak digambar ulang saat ada jendela terbuka atau isian yang sedang diketik
+function gambarUlang(aksi){
+ if(!saya)return;const h=rute.hash||'#beranda';if(aksi==='siswa'){const s=simpanData.get('siswa{}');if(s&&siswa)pasangSiswa(JSON.parse(s.t))}
+ if(kotor||$('dialog')||!({siswa:['#beranda','#siswa'],aturan:['#pengaturan'],akun:['#pengembang'],rekap:['#absensi']}[aksi]||[]).includes(h))return;
+ if(aksi==='rekap'){if(lihat.cara==='rekap'&&$('#ia'))muatRekap();return}
+ const y=scrollY;buka();setTimeout(()=>scrollTo(0,y),30);
+}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('main'))kotor=true});
 function cepat(aksi,isi={},umur=60000){
- const k=kunciS(aksi,isi),s=simpanData.get(k),salin=p=>p.then(r=>structuredClone(r));
- if(s&&Date.now()-s.w<umur)return salin(s.p);
- const diam=!umur&&!segarTampak;segarTampak=false;const p=api(aksi,isi,diam),x={p,w:Date.now()},g=giliran;
- // penyegaran: isi lama tetap dipakai sampai yang baru datang
- if(umur)simpanData.set(k,x);else p.then(()=>{if(g===giliran)simpanData.set(k,x)},()=>{});
- p.catch(()=>{if(simpanData.get(k)===x)simpanData.delete(k)});
- return salin(p);
+ const k=kunciS(aksi,isi),tampak=segarTampak;segarTampak=false;let s=simpanData.get(k);
+ if(s&&aksi==='absenhari'&&!isi.tanggal&&JSON.parse(s.t).hari!==hariIni()){simpanData.delete(k);s=null}
+ if(!umur||!s)return ambil(aksi,isi,!umur&&!tampak).then(r=>structuredClone(r));
+ if(Date.now()-s.w>=umur)ambil(aksi,isi,true,true).catch(()=>{});
+ return Promise.resolve(JSON.parse(s.t));
 }
 async function api(aksi,isi={},diam){
  if(BACA.has(aksi))return kirimApi(aksi,isi,diam);
- kosongkan();try{return await kirimApi(aksi,isi)}finally{kosongkan()}
+ clearTimeout(isiUlang.t);basi(aksi);try{return await kirimApi(aksi,isi)}finally{basi(aksi);isiUlang()}
 }
 // lingkaran kecil di bilah atas berputar selama ada data yang diambil; penyegaran berkala tidak ditampilkan
 let sibuk=0,segarTampak=false;const putar=n=>{sibuk=Math.max(0,sibuk+n);const p=$('#ptr');if(p)p.hidden=!sibuk};
@@ -207,6 +237,7 @@ const tanya=(judul,teks,ya,bahaya)=>new Promise(ok=>{
 });
 
 // ===== masuk =====
+const MINTA=['siswa','absenhari','aturan','akun'];
 function layarMasuk(perlu){
  $('#akar').className='';
  document.title='Masuk - HADIR';
@@ -228,7 +259,7 @@ function layarMasuk(perlu){
   if(perlu&&v.sandi.length<10)return salah('Kata sandi paling sedikit 10 karakter.');
   if(perlu&&v.sandi!==v.ulang)return salah('Ulangan kata sandi belum sama.');
   const a=b.textContent;b.disabled=true;b.textContent='Memeriksa...';
-  try{const r=!perlu&&!v.pengguna.trim()?await api('masukpin',{pin:v.sandi}):await api(perlu?'pasang':'masuk',{kode:v.kode,nama:v.nama,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi)});simpanSesi(r.sesi);saya=r.saya;mulai()}
+  try{const r=!perlu&&!v.pengguna.trim()?await api('masukpin',{pin:v.sandi,minta:MINTA}):await api(perlu?'pasang':'masuk',{kode:v.kode,nama:v.nama,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi),minta:MINTA});simpanSesi(r.sesi);saya=r.saya;if(r.paket)MINTA.forEach((a,i)=>{const h=r.paket[i];if(h&&h.ok)taruh(kunciS(a),h)});mulai()}
   catch(x){salah(x.message)}finally{b.disabled=false;b.textContent=a}
  };
  $('input',F).focus();
@@ -240,7 +271,7 @@ function lupaSandi(){
  $('form',d).onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(v.sandi!==v.ulang)return pesan('Ulangan kata sandi belum sama.',1);
   await kerja($('.b.u',d),'Menyimpan...',async()=>{const r=await api('pulih',{kode:v.kode,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi)});simpanSesi(r.sesi);saya=r.saya;d.close();mulai();pesan('Kata sandi baru disimpan.')})};
 }
-function keluarLokal(){rute.h='';rute.ingat();simpanSesi('');kosongkan();saya=null;siswa=null;sekolahData=null;pilih.clear();fotoAda={};$$('dialog').forEach(d=>d.close());parkir();layarMasuk()}
+function keluarLokal(){rute.h='';rute.ingat();simpanSesi('');saya=null;siswa=null;clearTimeout(isiUlang.t);kosongkan();terakhir.clear();try{sessionStorage.removeItem(HS)}catch(e){}sekolahData=null;pilih.clear();fotoAda={};$$('dialog').forEach(d=>d.close());parkir();layarMasuk()}
 function gantiSandi(wajib){
  if($('#gs'))return;
  const d=jendela(`<h2 id="gs">${wajib?'Buat kata sandi sendiri':'Akun saya'}</h2><p>${esc(saya.nama)}, ${esc(saya.peran)}${saya.kelas?' '+esc(saya.kelas):''}. Nama pengguna: ${esc(saya.pengguna)}</p>
@@ -270,10 +301,10 @@ function mulai(){
  const m=MENU.filter(x=>x[2]());
  $('#akar').className='dlm';
  $('#akar').innerHTML=`<header id="kepala"><div class="lg">${LOGO(42)}<div><b>HADIR</b><small>Kartu dan absensi</small></div></div><nav aria-label="Menu utama">${m.map(x=>`<a href="#${x[0]}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[x[0]]}"/></svg><span class="pjg">${x[1]}</span><span class="pdk">${PENDEK[x[1]]||x[1]}</span></a>`).join('')}</nav><button id="saya"><span>${esc(saya.nama)}</span><small>${esc(saya.peran)}${saya.kelas?' '+esc(saya.kelas):''}</small></button></header><div><div id="atas" class="tak"><img id="lgs" alt="" hidden><div class="nm2">${esc(sekolah)}<small id="tp">${esc(tahunIni()||tglTeks(hariIni()))}</small></div><span id="ptr" hidden role="status" aria-label="Memuat data"><i class="ptr"></i></span><span class="cip" id="cip"></span><a class="b" style="background:var(--h);border-color:var(--h);color:#fff" href="${esc(alamatScan())}" target="_blank" rel="noopener">Buka scan</a></div><main></main></div>`;logoSekolah();
- $('#saya').onclick=()=>gantiSandi();if(!saya.ganti){if(boleh('Absensi'))cepat('absenhari').catch(()=>{});if(boleh('Pengaturan'))cepat('aturan').catch(()=>{});if(saya.peran==='Pengembang')setTimeout(()=>{if(saya)cepat('akun',{},3e5).catch(()=>{})},4000);buka()}
+ $('#saya').onclick=()=>gantiSandi();simpanLokal();if(!saya.ganti){ambilPaket(pokok().filter(a=>umurS(a)>2e4),simpanData.size>0);if(boleh('Kartu'))setTimeout(()=>{if(saya&&umurS('sekolah')===Infinity)ambil('sekolah',{},true).catch(()=>{})},5000);if(boleh('Absensi')&&boleh('Siswa'))setTimeout(()=>{if(saya&&siswa&&siswa.length&&lihat.cara==='rekap'){const q={kelas:lihat.kelas||kelasAda()[0],bulan:lihat.bulan||hariIni().slice(0,7)};if(umurS('rekap',q)===Infinity)ambil('rekap',q,true).catch(()=>{})}},3500);buka()}
 }
 function buka(){
- clearTimeout(detakAbsen.t);clearTimeout(halBeranda.t);
+ kotor=false; clearTimeout(detakAbsen.t);clearTimeout(halBeranda.t);
  if(saya&&saya.peran==='Pengembang'&&rute.hash==='#siapkan'&&$('main')){parkir();$$('nav a').forEach(a=>{a.classList.toggle('on',a.hash==='#pengembang');a.removeAttribute('aria-current')});document.title='Siapkan sekolah - HADIR';halSiapkan();return}
  if(!saya||!$('main'))return;const m=MENU.filter(x=>x[2]()),p=m.find(x=>'#'+x[0]===rute.hash)||m[0];parkir();
  if(!p){$('main').innerHTML='<div class="ks"><h2>Belum ada menu untuk akun ini</h2><p>Minta pengembang mengatur haknya.</p></div>';return}
@@ -284,10 +315,11 @@ function buka(){
 onpopstate=e=>{if(location.hash)return;rute.h=(e.state&&e.state.h)||'';rute.ingat();buka()};
 onhashchange=()=>{if(!location.hash)return;const h=location.hash;history.replaceState({h:rute.h},'',location.pathname+location.search);rute.hash=h};
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(a&&!e.ctrlKey&&!e.metaKey){e.preventDefault();rute.hash=a.hash}});
+function pasangSiswa(r){satuInfo=r.satu||null;jenjang=r.jenjang||[];if($('#tp')&&tahunIni())$('#tp').textContent=tahunIni();const c=$('#cip');if(c)c.textContent=satuInfo?satuInfo.terakhir?'Data dari SATU, '+jamTgl(satuInfo.terakhir):'Data SATU belum diambil':'';siswa=r.siswa.sort((a,b)=>urut(a.kelas,b.kelas)||a.nama.localeCompare(b.nama,'id'))}
 async function muatSiswa(paksa){
- if(siswa&&!paksa)return true;
- const m=$('main');if(!siswa&&!$('.rg',m))rangka('Memuat','Mengambil data siswa...');
- try{const r=await api('siswa');satuInfo=r.satu||null;jenjang=r.jenjang||[];if($('#tp')&&tahunIni())$('#tp').textContent=tahunIni();{const c=$('#cip');if(c)c.textContent=satuInfo?satuInfo.terakhir?'Data dari SATU, '+jamTgl(satuInfo.terakhir):'Data SATU belum diambil':''}siswa=r.siswa.sort((a,b)=>urut(a.kelas,b.kelas)||a.nama.localeCompare(b.nama,'id'));return true}
+ if(siswa&&!paksa){const u=umurS('siswa');if(u>=3e5&&u<Infinity)cepat('siswa',{},3e5).catch(()=>{});return true}
+ const m=$('main');if(!siswa&&umurS('siswa')===Infinity&&!$('.rg',m))rangka('Memuat','Mengambil data siswa...');
+ try{pasangSiswa(paksa?structuredClone(await ambil('siswa')):await cepat('siswa',{},3e5));return true}
  catch(e){if(!saya)return false;m.innerHTML=`<div class="ks"><h2>Data belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('button',m).onclick=buka;return false}
 }
 const ROM={VII:7,VIII:8,IX:9,X:10,XI:11,XII:12,I:1,II:2,III:3,IV:4,V:5,VI:6},pecah=k=>{const m=/^([IVX]+|\d+)\D*(.*)$/.exec(k||'');return m?[ROM[m[1]]||+m[1]||99,m[2]]:[99,k]};
@@ -372,7 +404,7 @@ async function siapkanFoto(n){
  catch(e){d.close();if(saya)pesan(e.message,1)}
 }
 async function halSiswa(){
- if(!siswa)rangka('Siswa','Mengambil data siswa...',10);if(!await muatSiswa())return;if(saring.kelas&&!kelasAda().includes(saring.kelas))saring.kelas='';
+ if(!siswa&&umurS('siswa')===Infinity)rangka('Siswa','Mengambil data siswa...',10);if(!await muatSiswa())return;if(saring.kelas&&!kelasAda().includes(saring.kelas))saring.kelas='';
  $('main').innerHTML=`<section class="ats"><div><div class="ab">Data dan foto diubah di SATU, lalu dipakai untuk kartu, scan, dan rekap</div><h1>Siswa</h1></div><div>${bolehSatu()?'<button class="b u" id="as">Ambil data SATU</button>':''}</div></section>${pitaSatu()}${pitaJenjang()}
  <section class="sr">${f('Cari nama, NIS, atau NISN',inp('cari',saring.cari,'type="search"'))}${f('Kelas',pil('kelas',[['','Semua kelas'],...kelasAda().map(x=>[x,`${x} (${siswa.filter(s=>s.kelas===x).length} siswa)`])],saring.kelas))}${f('Kartu',pil('kartu',[['','Semua'],['belum','Belum dicetak'],['foto','Tanpa foto'],['kurang','Data belum lengkap']],saring.kartu))}</section>
  <section class="pl" id="pl" hidden></section><div class="tb ds" id="tb"></div><div class="ab" id="jml"></div>`;
@@ -423,7 +455,7 @@ new ResizeObserver(ukurM).observe(M);new ResizeObserver(ukurM).observe($('#akar'
 let templat=null;const siapSekolah=async H=>{if(!sekolahData){const r=await cepat('sekolah');sekolahData=r.sekolah;templat=r.template||{}}H.pasangTemplate(templat);H.alamat(SKL.kartu);if(SKL.lain)H.bersih();await H.pasangSekolah(sekolahData)};
 const setelan={jenis:'belum',mode:'bolak',jarak:'mudah'};let setelanKelas='',kartuTampil=[],nomorKartu=0;
 async function halKartu(){
- if(!siswa)rangka('Cetak kartu','Mengambil data siswa...');if(!await muatSiswa())return;const kk=kelasAda();if(!kk.includes(setelanKelas))setelanKelas=saring.kelas||kk[0]||'';if(cetakIni)setelan.jenis='pilih';else if(setelan.jenis==='pilih')setelan.jenis='belum';
+ if(!siswa&&umurS('siswa')===Infinity)rangka('Cetak kartu','Mengambil data siswa...');if(!await muatSiswa())return;const kk=kelasAda();if(!kk.includes(setelanKelas))setelanKelas=saring.kelas||kk[0]||'';if(cetakIni)setelan.jenis='pilih';else if(setelan.jenis==='pilih')setelan.jenis='belum';
  const atur=kelola('Kartu');
  $('main').innerHTML=`<section class="ats"><div><div class="ab">Data dan foto diambil langsung dari menu Siswa</div><h1>Cetak kartu</h1></div></section><div class="kt"><section>
  ${cetakIni?`<div class="pl"><b>${cetakIni.length} siswa pilihan</b><button class="b kc" id="bp">Per kelas</button></div>`:`${f('Kelas',pil('kelas',kk.length?kk:[''],setelanKelas))}${f('Siswa yang dicetak',pil('jenis',[['belum','Belum dicetak'],['semua','Semua siswa di kelas ini']],setelan.jenis))}`}
@@ -480,9 +512,9 @@ async function halTemplat(){
 // ===== Beranda =====
 async function halBeranda(segar){
  const lama=!segar&&umurS('absenhari')>4000;
- clearTimeout(halBeranda.t);if(!$('#brd')&&(!siswa||umurS('absenhari')===Infinity))rangkaBeranda();if(!await muatSiswa())return;const m=$('main');
+ clearTimeout(halBeranda.t);if(!$('#brd')&&(!siswa&&umurS('siswa')===Infinity||umurS('absenhari')===Infinity))rangkaBeranda();if(!await muatSiswa())return;const m=$('main');
  if(!siswa.length){m.innerHTML=`<div class="ks"><h2>Belum ada siswa</h2><p>${kelola('Siswa')?'Ambil data siswa dari SATU dulu, lalu cetak kartunya.':'Data siswa belum diisi oleh pengelola.'}</p>${saya.peran==='Pengembang'?'<a class="b u" href="#siapkan">Siapkan sekolah</a>':kelola('Siswa')?'<a class="b u" href="#siswa">Buka menu Siswa</a>':''}</div>`;return}
- if(!$('#brd')&&!$('.rg',m))rangkaBeranda();let r,o=null;
+ if(!$('#brd')&&!$('.rg',m)&&umurS('absenhari')===Infinity)rangkaBeranda();let r,o=null;
  try{[r,o]=await Promise.all([cepat('absenhari',{},segar?0:3e5),boleh('Pengaturan')?cepat('aturan').catch(()=>null):null])}
  catch(e){if(saya&&!$('#brd')&&rute.hash.replace('#beranda','')===''){m.innerHTML=`<div class="ks"><h2>Beranda belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('button',m).onclick=halBeranda}else if(saya)detakBeranda();return}
  if(!saya||rute.hash&&rute.hash!=='#beranda'||$('main')!==m)return;
@@ -504,7 +536,7 @@ function detakBeranda(ms=15000){clearTimeout(halBeranda.t);halBeranda.t=setTimeo
 
 // ===== Siapkan sekolah: daftar langkah untuk pemasangan baru =====
 async function halSiapkan(){
- parkir();if(!siswa)rangka('Siapkan sekolah','Memeriksa persiapan...',5);if(!await muatSiswa())return;const m=$('main');rangka('Siapkan sekolah','Memeriksa persiapan...',5);let a,s;
+ parkir();if(!siswa&&umurS('siswa')===Infinity)rangka('Siapkan sekolah','Memeriksa persiapan...',5);if(!await muatSiswa())return;const m=$('main');rangka('Siapkan sekolah','Memeriksa persiapan...',5);let a,s;
  try{[a,s]=await Promise.all([api('aturan'),api('sekolah')])}catch(e){if(saya&&rute.hash==='#siapkan'){m.innerHTML=`<div class="ks"><h2>Belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('button',m).onclick=halSiapkan}return}
  if(!saya||rute.hash!=='#siapkan'||$('main')!==m)return;sekolahData=s.sekolah;
  let i={};try{i=JSON.parse(s.sekolah.atur||'{}')}catch(e){}
@@ -524,7 +556,7 @@ const lihat={cara:'rekap',kelas:null,tanggal:'',bulan:''};let absen=null,peristi
 const hariIni=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
 const tglTeks=(t,o={weekday:'long',day:'numeric',month:'long',year:'numeric'})=>new Date(t+'T12:00:00+07:00').toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',...o});
 async function halAbsensi(){
- if(!siswa)rangka('Absensi','Mengambil absensi...');if(!await muatSiswa())return;const kk=kelasAda(),r=lihat.cara==='rekap';if(lihat.kelas===null||lihat.kelas&&!kk.includes(lihat.kelas))lihat.kelas=kk[0]||'';if(r&&!lihat.kelas)lihat.kelas=kk[0]||'';
+ if(!siswa&&umurS('siswa')===Infinity)rangka('Absensi','Mengambil absensi...');if(!await muatSiswa())return;const kk=kelasAda(),r=lihat.cara==='rekap';if(lihat.kelas===null||lihat.kelas&&!kk.includes(lihat.kelas))lihat.kelas=kk[0]||'';if(r&&!lihat.kelas)lihat.kelas=kk[0]||'';
  lihat.tanggal=lihat.tanggal||hariIni();lihat.bulan=lihat.bulan||hariIni().slice(0,7);
  $('main').innerHTML=`<section class="ats"><div><div class="ab" id="ktg">${r?'':esc(tglTeks(lihat.tanggal))}</div><h1>${r?'Absensi':'Absensi harian'}</h1></div><div class="tak">${r?kelola('Absensi')?'<button class="b" data-c="hari">Perbaiki absen harian</button>':'':'<button class="b" data-c="rekap">Kembali ke per bulan</button>'}</div></section>
  <section class="sr tak">${f('Kelas',pil('kelas',[...(r?[]:[['','Semua kelas']]),...kk],lihat.kelas)).replace('class="f "','class="f" style="flex:0 1 220px"')}${r?f('Bulan',inp('bulan',lihat.bulan,`type="month" max="${hariIni().slice(0,7)}"`)):f('Tanggal',inp('tanggal',lihat.tanggal,`type="date" max="${hariIni()}"`))}${r?'<div class="ak" style="align-items:flex-end"><button class="b" id="ctk" disabled>Cetak atau simpan PDF</button><button class="b u" id="xl" disabled>Unduh Excel</button></div>':''}</section><div id="ia"><section class="kot rg" aria-busy="true"><div class="ab">${PTR} Mengambil absensi...</div>${GRS(8)}</section></div>`;
@@ -573,7 +605,7 @@ function ubahAbsen(s){
  $$('[data-s]',d).forEach(b=>b.onclick=async()=>{$$('[data-s]',d).forEach(x=>x.disabled=true);await kerja(null,'',async()=>{await api('ubahabsen',{nisn:s.nisn,tanggal:t,status:b.dataset.s,ket:$('[name=ket]',d).value});d.close();pesan(`${s.nama}: ${b.dataset.s==='Belum'?'dikosongkan':ISTILAH[b.dataset.s][0]}.`);await muatAbsen(true)});$$('[data-s]',d).forEach(x=>x.disabled=false)});
 }
 async function muatRekap(){
- const no=muatRekap.no=(muatRekap.no||0)+1,{kelas,bulan}=lihat,I=$('#ia');['#ctk','#xl'].forEach(q=>$(q).disabled=true);if(umurS('rekap',{kelas,bulan})>=6e4)I.innerHTML=`<section class="kot rg" aria-busy="true"><div class="ab">${PTR} Menghitung absensi kelas ${esc(kelas)}...</div>${GRS(9)}</section>`;let r;
+ const no=muatRekap.no=(muatRekap.no||0)+1,{kelas,bulan}=lihat,I=$('#ia');['#ctk','#xl'].forEach(q=>$(q).disabled=true);if(umurS('rekap',{kelas,bulan})===Infinity)I.innerHTML=`<section class="kot rg" aria-busy="true"><div class="ab">${PTR} Menghitung absensi kelas ${esc(kelas)}...</div>${GRS(9)}</section>`;let r;
  try{r=await cepat('rekap',{kelas,bulan})}catch(e){if(no===muatRekap.no)galatIsi(e,muatRekap);return}
  if(no!==muatRekap.no||!I.isConnected||lihat.cara!=='rekap')return;
  const h=r.hari.length,bl=tglTeks(bulan+'-01',{month:'long',year:'numeric'}),ps=x=>x[8]?Math.round((x[3]+x[4])/x[8]*100):0;r.siswa.sort((a,b)=>a[2].localeCompare(b[2],'id'));
@@ -617,7 +649,7 @@ async function ambilLibur(b){
  $('form',d).onsubmit=async e=>{e.preventDefault();if(!ada)return d.close();await kerja($('.b.u',d),'Menyimpan...',async()=>{await api('libursimpan',{sidik:r.sidik});d.close();pesan('Hari libur dari SIAP BK disimpan.');if(rute.hash==='#pengaturan')halPengaturan()})};
 }
 async function halPengaturan(){
- if(umurS('aturan')>=3e5)rangka('Pengaturan','Mengambil pengaturan...');let r;
+ if(umurS('aturan')===Infinity)rangka('Pengaturan','Mengambil pengaturan...');let r;
  try{r=await cepat('aturan',{},3e5)}catch(e){if(saya&&$('main')){$('main').innerHTML=`<div class="ks"><h2>Pengaturan belum bisa dibuka</h2><p>${esc(e.message)}</p><button class="b u">Coba lagi</button></div>`;$('main button').onclick=halPengaturan}return}
  if(rute.hash!=='#pengaturan')return;const k=kelola('Pengaturan'),x=k?'':'disabled',depan=r.libur.filter(l=>l[0]>=hariIni()).sort((a,b)=>a[0].localeCompare(b[0]));
  $('main').innerHTML=`<section class="ats"><h1>Pengaturan</h1></section><div class="pg">${r.jenjang&&r.jenjang.length?`<section><h2>Jenjang yang memakai HADIR</h2><p>Jenjang yang tidak dicentang tetap tersimpan, tetapi tidak tampil di absensi, kartu, dan rekap.</p><form id="jj" style="display:flex;flex-direction:column;gap:6px">${r.jenjang.sort((a,b)=>urut(a.nama,b.nama)).map(j=>`<label class="cek"><input type="checkbox" name="aktif" value="${esc(j.nama)}"${j.aktif?' checked':''} ${x}><span>Kelas ${esc(j.nama)} <span class="ab">${j.siswa} siswa, ${j.kartu} punya kartu</span></span></label>`).join('')}${k?'<div class="ak"><button class="b u">Simpan</button></div>':''}</form></section>`:''}<section><h2>Jam absensi</h2><form id="ja" style="display:flex;flex-direction:column;gap:14px"><div class="kb">${f('Terlambat setelah',inp('terlambat',r.terlambat.replace('.',':'),`type="time" required ${x}`))}${f('Scan ditutup',inp('tutup',r.tutup.replace('.',':'),`type="time" required ${x}`))}${f('Lama hasil scan tampil (detik)',inp('pop',r.pop,`type="number" min="2" max="30" required ${x}`),'','p')}</div><div class="f"><span>Hari sekolah</span><div class="hr">${HARI.map((h,i)=>`<label class="cek"><input type="checkbox" name="hari" value="${i+1}"${r.hari.includes(i+1)?' checked':''} ${x}>${h}</label>`).join('')}</div></div>${k?'<div class="ak"><button class="b u">Simpan</button></div>':''}</form></section>
@@ -658,7 +690,7 @@ function bacaTgl(b){
 // ===== Pengembang =====
 const PERAN=['Admin sekolah','Guru BK','Wali kelas','Kepala sekolah'],MENU_ADA=['Beranda','Siswa','Kartu','Absensi','Pengaturan'];
 async function halPengembang(){
- parkir(); if(umurS('akun')>=3e5||!siswa)rangka('Pengembang','Mengambil daftar akun...');let r;
+ parkir(); if(umurS('akun')===Infinity||!siswa&&umurS('siswa')===Infinity)rangka('Pengembang','Mengambil daftar akun...');let r;
  try{r=await cepat('akun',{},3e5);if(!siswa)await muatSiswa()}catch(e){if(saya&&$('main')){$('main').innerHTML=`<div class="ks"><h2>Akun belum bisa dibuka</h2><p>${esc(e.message)}</p></div>`}return}
  if(rute.hash!=='#pengembang')return;
  $('main').innerHTML=`<section class="ats"><div><div class="ab">Hanya terlihat oleh pengembang</div><h1>Pengembang</h1></div><div><button class="b" id="tpl">Ganti template kartu</button><a class="b" href="#siapkan">Siapkan sekolah</a><button class="b u" id="ta">Tambah akun</button></div></section>
@@ -681,7 +713,14 @@ function isiAkun(a){
 (async function awal(){
  if(!API){$('#akar').innerHTML='<main><div class="ks"><h2>Alamat sekolah tidak dikenal</h2><p>Periksa lagi alamat HADIR sekolah Anda, atau hubungi pengembang.</p></div></main>';return}
  $('#akar').innerHTML=`<div id="masuk"><div class="lg">${LOGO(84)}</div></div>`;
- try{const r=await api('mulai');sekolah=r.sekolah||sekolah;pakaiTema(r.tema);if(window.TANDA)TANDA.pasang(r.tanda);
+ // kunjungan berikutnya tidak menunggu: nama dan warna sekolah diingat, dan data terakhir di tab ini langsung dipakai
+ const AW='hadir.awal'+KS,terap=r=>{sekolah=r.sekolah||sekolah;pakaiTema(r.tema);if(window.TANDA)TANDA.pasang(r.tanda);try{r.perlu?localStorage.removeItem(AW):localStorage.setItem(AW,JSON.stringify({sekolah:r.sekolah,tema:r.tema,tanda:r.tanda}))}catch(e){}};
+ let ingat=null,bawa=null;try{ingat=JSON.parse(localStorage.getItem(AW));bawa=sesi&&JSON.parse(sessionStorage.getItem(HS))}catch(e){}
+ try{const awalan=api('mulai');awalan.catch(()=>{});
+  if(ingat){terap(ingat);const nanti=()=>awalan.then(r=>{terap(r);if(r.perlu&&!saya){simpanSesi('');layarMasuk(true)}},()=>{});
+   if(bawa&&bawa.saya){saya=bawa.saya;bawa.isi.forEach(([k,v])=>{simpanData.set(k,v);terakhir.set(k,v.t)});mulai();return nanti()}
+   if(!sesi){layarMasuk();return nanti()}}
+  const r=await awalan;terap(r);
   if(r.perlu){simpanSesi('');return layarMasuk(true)}
   if(sesi){try{saya=(await api('saya')).saya;return mulai()}catch(e){if(saya===null&&!sesi)return;simpanSesi('')}}
   layarMasuk();
