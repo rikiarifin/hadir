@@ -228,7 +228,7 @@ function layarMasuk(perlu){
   if(perlu&&v.sandi.length<10)return salah('Kata sandi paling sedikit 10 karakter.');
   if(perlu&&v.sandi!==v.ulang)return salah('Ulangan kata sandi belum sama.');
   const a=b.textContent;b.disabled=true;b.textContent='Memeriksa...';
-  try{const r=!perlu&&!v.pengguna.trim()?await api('masukpin',{pin:await sidik('pin-pengembang',v.sandi)}).catch(x=>{throw /PIN|tidak dikenal/.test(x.message)?Error('Nama pengguna atau kata sandi salah.'):x}):await api(perlu?'pasang':'masuk',{kode:v.kode,nama:v.nama,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi)});simpanSesi(r.sesi);saya=r.saya;mulai()}
+  try{const r=!perlu&&!v.pengguna.trim()?await api('masukpin',{pin:v.sandi}):await api(perlu?'pasang':'masuk',{kode:v.kode,nama:v.nama,pengguna:v.pengguna,sandi:await sidik(v.pengguna,v.sandi)});simpanSesi(r.sesi);saya=r.saya;mulai()}
   catch(x){salah(x.message)}finally{b.disabled=false;b.textContent=a}
  };
  $('input',F).focus();
@@ -243,22 +243,15 @@ function lupaSandi(){
 function keluarLokal(){rute.h='';rute.ingat();simpanSesi('');kosongkan();saya=null;siswa=null;sekolahData=null;pilih.clear();fotoAda={};$$('dialog').forEach(d=>d.close());parkir();layarMasuk()}
 function gantiSandi(wajib){
  if($('#gs'))return;
- const d=jendela(`<h2 id="gs">${wajib?'Buat kata sandi sendiri':'Akun saya'}</h2><p>${esc(saya.nama)}, ${esc(saya.peran)}${saya.kelas?' '+esc(saya.kelas):''}. Nama pengguna: ${esc(saya.pengguna)}${saya.pin?'. PIN pengembang sudah tertanam.':''}</p>
+ const d=jendela(`<h2 id="gs">${wajib?'Buat kata sandi sendiri':'Akun saya'}</h2><p>${esc(saya.nama)}, ${esc(saya.peran)}${saya.kelas?' '+esc(saya.kelas):''}. Nama pengguna: ${esc(saya.pengguna)}</p>
  ${f('Kata sandi sekarang',inp('lama','','type="password" required autocomplete="current-password"'))}${f('Kata sandi baru',inp('baru','','type="password" required minlength="10" autocomplete="new-password"'),'Paling sedikit 10 karakter.')}${f('Ulangi kata sandi baru',inp('ulang','','type="password" required autocomplete="new-password"'))}
- <div class="ak"><button type="button" class="b kiri mr" id="klr">Keluar</button>${!wajib&&saya.peran==='Pengembang'&&saya.pin===false?'<button type="button" class="b" id="apin">Tanam PIN</button>':''}${wajib?'':'<button type="button" class="b" data-tutup>Tutup</button>'}<button class="b u">Ganti kata sandi</button></div>`);
+ <div class="ak"><button type="button" class="b kiri mr" id="klr">Keluar</button>${wajib?'':'<button type="button" class="b" data-tutup>Tutup</button>'}<button class="b u">Ganti kata sandi</button></div>`);
  if(wajib)d.addEventListener('cancel',e=>e.preventDefault());
- if($('#apin',d))$('#apin',d).onclick=()=>{d.close();aturPin()};
  $('#klr',d).onclick=()=>{api('keluar').catch(()=>{});keluarLokal()};
  $('form',d).onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(v.baru!==v.ulang)return pesan('Ulangan kata sandi belum sama.',1);
   await kerja($('.b.u',d),'Menyimpan...',async()=>{const r=await api('gantisandi',{lama:await sidik(saya.pengguna,v.lama),baru:await sidik(saya.pengguna,v.baru)});simpanSesi(r.sesi);saya=r.saya;d.close();pesan('Kata sandi sudah diganti.');if(wajib)mulai()})};
 }
 
-// PIN khusus pengembang: ditanam sekali, lalu masuk dengan nama pengguna dikosongkan. Tidak bisa dilihat, diganti, atau dimatikan dari aplikasi
-function aturPin(){
- const d=jendela(`<h2>Tanam PIN pengembang</h2><p><b>Hanya bisa sekali.</b> Setelah tersimpan, PIN tidak bisa dilihat atau diganti dari aplikasi, jadi ketik dengan teliti.</p>${f('Kata sandi sekarang',inp('lama','','type="password" required autocomplete="current-password"'))}${f('PIN pengembang',inp('pin','','type="password" required minlength="8" autocomplete="new-password"'),'Paling sedikit 8 karakter, boleh angka, huruf, atau campuran.')}${f('Ulangi PIN',inp('ulang','','type="password" required autocomplete="new-password"'))}<div class="ak"><button type="button" class="b" data-tutup>Batal</button><button class="b u">Tanam PIN</button></div>`),F=$('form',d);
- F.onsubmit=async e=>{e.preventDefault();const p=F.pin.value;if(p!==F.ulang.value)return pesan('Ulangan PIN belum sama.',1);if(/^(.)\1+$/.test(p)||'0123456789012 9876543210987 abcdefghijklmnop qwertyuiop'.includes(p.toLowerCase()))return pesan('PIN terlalu mudah ditebak.',1);if(p===F.lama.value)return pesan('PIN harus berbeda dari kata sandi.',1);
-  kerja($('.b.u',d),'Menyimpan...',async()=>{await api('simpanpin',{lama:await sidik(saya.pengguna,F.lama.value),pin:await sidik('pin-pengembang',p)});saya.pin=true;d.close();pesan('PIN tertanam. Berikutnya kosongkan nama pengguna, lalu isi PIN di kata sandi.')})};
-}
 
 // ===== kerangka =====
 const PENDEK={Pengaturan:'Atur',Pengembang:'Akun'};
