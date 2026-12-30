@@ -18,7 +18,7 @@ function pasang(j){
  j=ISI[j]?j:'';try{j?localStorage.setItem(KUNCI,j):localStorage.removeItem(KUNCI)}catch(e){}
  if(j===kini)return;lepas();if(!j)return;kini=j;const t=ISI[j];
  const g=document.createElement('style');g.id='gayaTanda';
- g.textContent='#pitaTanda{position:fixed;left:0;right:0;top:0;height:22px;z-index:2147483000;display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;letter-spacing:.06em;background:'+t[2]+';color:'+t[3]+';pointer-events:none}@media print{#pitaTanda{display:none!important}}@media screen{body{padding-top:22px!important}#masuk,.layar{min-height:calc(100vh - 22px)!important;min-height:calc(100dvh - 22px)!important}#pop{top:22px!important}}';
+ g.textContent='#pitaTanda{position:fixed;left:0;right:0;top:0;height:22px;z-index:2147483000;display:flex;align-items:center;justify-content:center;font:700 12px/1 system-ui,sans-serif;letter-spacing:.06em;background:'+t[2]+';color:'+t[3]+';pointer-events:none}@media print{#pitaTanda{display:none!important}}@media screen{:root{--pt:22px!important}body{padding-top:22px!important}#masuk,.layar{min-height:calc(100vh - 22px)!important;min-height:calc(100dvh - 22px)!important}#pop{top:22px!important}}';
  document.head.append(g);const p=document.createElement('div');p.id='pitaTanda';p.textContent=t[1];document.body.append(p);
  judul(t[0]);jaga=new MutationObserver(()=>judul(t[0]));jaga.observe(document.head,{childList:true,subtree:true,characterData:true});ikon(t[4]);
 }
