@@ -6,7 +6,7 @@ window.SKL=(()=>{
   master:{nama:'SMP Negeri 1 Contoh',api:'https://script.google.com/macros/s/AKfycbyiGEay5cVxo3OzNnbCIAol9XOqp9RH3MnV98Z9imH09gXIHsg2KHYlj8tR32qBikVn6A/exec'}
  };
  const PUSAT='https://script.google.com/macros/s/AKfycbwFq0p1rMFub6JwlGGYOAmg0ZCPvqoO_KYJA56B02Fm-16ZShkPPuwftD1Mp_FoHLYcKA/exec';
- const s=(new URLSearchParams(location.search).get('s')||'').toLowerCase(),a=Object.keys(D)[0];
+ const s=(window.HADIR_KODE||new URLSearchParams(location.search).get('s')||'').toLowerCase(),a=Object.keys(D)[0];
  if(!s||s===a)return D[a];
  let x=Object.prototype.hasOwnProperty.call(D,s)?D[s]:null;
  if(!x&&/^[a-z0-9]{3,30}$/.test(s)){
