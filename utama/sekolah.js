@@ -2,7 +2,7 @@
 // Kode lain ditanyakan ke Pusat Pantau, lalu diingat supaya tetap terbuka saat internet putus.
 window.SKL=(()=>{
  const D={
-  smpn3septim:{nama:'SMP Negeri 3 Sepatan Timur',api:'https://script.google.com/macros/s/AKfycbzHIf1peqRAMlKpdjsBsYDO7jU90L5f-c2iuLUpwQ_SZ9cienruW_7E3a37JjPAnZJF/exec',kartu:'https://rikiarifin.github.io/hadir/'},
+  smpn3septim:{nama:'SMP Negeri 3 Sepatan Timur',api:'https://script.google.com/macros/s/AKfycbzHIf1peqRAMlKpdjsBsYDO7jU90L5f-c2iuLUpwQ_SZ9cienruW_7E3a37JjPAnZJF/exec',kartu:location.origin+'/hadir/'},
   master:{nama:'SMP Negeri 1 Contoh',api:'https://script.google.com/macros/s/AKfycbyiGEay5cVxo3OzNnbCIAol9XOqp9RH3MnV98Z9imH09gXIHsg2KHYlj8tR32qBikVn6A/exec'}
  };
  const PUSAT='https://script.google.com/macros/s/AKfycbwFq0p1rMFub6JwlGGYOAmg0ZCPvqoO_KYJA56B02Fm-16ZShkPPuwftD1Mp_FoHLYcKA/exec';

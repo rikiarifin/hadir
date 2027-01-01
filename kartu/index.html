@@ -34,7 +34,7 @@ const ukur=()=>{const L=[...I.querySelectorAll('.bk')],dua=I.classList.contains(
 let antre=Promise.resolve();
 addEventListener('message',e=>{
  if(e.source!==parent||parent===window||!e.data)return;const d=e.data;
- if(d.kartu==='sekolah')antre=antre.then(async()=>{const H=await siap;I.innerHTML='';if(d.bersih)H.bersih();if(/^https:\/\/rikiarifin\.github\.io\//.test(d.alamat||''))H.alamat(d.alamat);H.pasangTemplate(d.template||{});await H.pasangSekolah(d.sekolah||{})}).catch(()=>kirim({kartu:'gagal'}));
+ if(d.kartu==='sekolah')antre=antre.then(async()=>{const H=await siap;I.innerHTML='';if(d.bersih)H.bersih();const al=/^https:\/\/[\w.-]+(\/hadir\/[\w\/?=-]*)$/.exec(d.alamat||'');if(al)H.alamat(location.origin+al[1]);H.pasangTemplate(d.template||{});await H.pasangSekolah(d.sekolah||{})}).catch(()=>kirim({kartu:'gagal'}));
  if(d.kartu==='siswa')antre=antre.then(async()=>{
   const H=await siap,D=M.contentDocument;H.siswa(d.daftar);I.classList.toggle('dua',!!d.dua);
   H.susun({mode:d.dua?'pasang':'belakang',jarak:'mudah'});await Promise.all([...D.querySelectorAll('#preview img')].map(i=>i.decode().catch(()=>{})));await jeda(60);

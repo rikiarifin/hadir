@@ -8,7 +8,7 @@
 <title>Scan - HADIR</title>
 <script>
 // alamat lama (hadir/scan) diarahkan ke alamat sekolahnya. Pendaftaran HP dan scan yang belum terkirim tetap terbawa
-if(!window.HADIR_RUMAH&&/\.github\.io$/.test(location.hostname)){const s=(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'');location.replace('/hadir/'+(location.pathname.includes('/uji/')?'master':s||'smpn3septim')+'/scan/')}
+if(!window.HADIR_RUMAH&&/(^ra92\.my\.id|\.github\.io)$/.test(location.hostname)){const s=(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'');location.replace('/hadir/'+(location.pathname.includes('/uji/')?'master':s||'smpn3septim')+'/scan/')}
 </script>
 <link rel="icon" href="../utama/ikon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../utama/ikon-180.png">

@@ -9,7 +9,7 @@
 <title>HADIR</title>
 <script>
 // alamat lama (hadir/utama) diarahkan ke alamat sekolahnya; menu yang diminta tetap terbuka
-if(!window.HADIR_RUMAH&&/\.github\.io$/.test(location.hostname)){const s=(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(location.hash)try{sessionStorage.setItem('hadir.ke',location.hash)}catch(e){}let v='';try{const k=+sessionStorage.getItem('hadir.alih')||0;if(Date.now()-k<9000)v='?v='+Date.now();sessionStorage.setItem('hadir.alih',Date.now())}catch(e){}location.replace('/hadir/'+(location.pathname.includes('/uji/')?'master':s||'smpn3septim')+'/'+v)}
+if(!window.HADIR_RUMAH&&/(^ra92\.my\.id|\.github\.io)$/.test(location.hostname)){const s=(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(location.hash)try{sessionStorage.setItem('hadir.ke',location.hash)}catch(e){}let v='';try{const k=+sessionStorage.getItem('hadir.alih')||0;if(Date.now()-k<9000)v='?v='+Date.now();sessionStorage.setItem('hadir.alih',Date.now())}catch(e){}location.replace('/hadir/'+(location.pathname.includes('/uji/')?'master':s||'smpn3septim')+'/'+v)}
 </script>
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="icon" href="ikon-192.png" sizes="192x192" type="image/png">
